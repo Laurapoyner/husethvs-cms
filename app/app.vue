@@ -1,6 +1,5 @@
+
 <template>
-  <div>
-    <NuxtRouteAnnouncer />
-    <NuxtWelcome />
-  </div>
+    <!-- Viser den side, der matcher URL'en -->
+    <NuxtPage />
 </template>
