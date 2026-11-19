@@ -1,10 +1,34 @@
 
-<template>
-    <HeroSection title="HUSET Men & Women"
-                 description="Mode og inspiration i Hvide Sande"
-                 image="/images/hero.jpg" />
+<script setup>
+    // Midlertidige testdata til vores CMS
+    const sections = [
+        {
+            id: 1,
+            type: 'hero',
+            title: 'HUSET Men & Women',
+            text: 'Mode og inspiration i Hvide Sande',
+            image: '/images/hero.png'
+        },
+        {
+            id: 2,
+            type: 'imageText',
+            title: 'Velkommen til HUSET',
+            text: 'Hos HUSET finder du mode til både mænd og kvinder.',
+            image: '/images/hero.png',
+            imagePosition: 'right'
+        },
+        {
+            id: 3,
+            type: 'text',
+            title: 'Besøg os i Hvide Sande',
+            text: 'Vi glæder os til at byde dig velkommen hos HUSET.'
+        }
+    ]</script>
 
-    <ImageTextSection title="Velkommen til HUSET"
-                      text="Hos HUSET finder du mode til både mænd og kvinder."
-                      image="/images/hero.jpg" />
+
+<template>
+    <!-- Sender sidens moduler til fælles renderer -->
+    <SectionRenderer :sections="sections" />
 </template>
+
+

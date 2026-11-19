@@ -1,22 +1,30 @@
 
-<script setup>// Indholdet modtages fra den overordnede side
-defineProps({
-  title: {
-    type: String,
-    default: ''
-  },
-  text: {
-    type: String,
-    default: ''
-  },
-  image: {
-    type: String,
-    default: ''
-  }
-})</script>
+<script setup>
+    // Indholdet modtages fra den overordnede side
+    defineProps({
+        title: {
+            type: String,
+            default: ''
+        },
+        text: {
+            type: String,
+            default: ''
+        },
+        image: {
+            type: String,
+            default: ''
+        },
+        imagePosition: {
+            type: String,
+            default: 'left',
+            validator: (value) => ['left', 'right'].includes(value)
+        }
+
+    })</script>
 
 <template>
-    <section class="image-text">
+    <section class="image-text"
+             :class="{ 'image-right': imagePosition === 'right' }">
         <div class="image-container">
             <img v-if="image" :src="image" :alt="title" />
         </div>
@@ -27,6 +35,7 @@ defineProps({
         </div>
     </section>
 </template>
+
 
 <style scoped>
     .image-text {
@@ -43,9 +52,19 @@ defineProps({
         display: block;
     }
 
+    /* Billedet flyttes til højre på større skærme */
+    @media (min-width: 769px) {
+        .image-right .image-container {
+            order: 2;
+        }
+    }
+
+    /* På mobil placeres indholdet under hinanden */
     @media (max-width: 768px) {
         .image-text {
             grid-template-columns: 1fr;
         }
     }
 </style>
+
+
