@@ -1,5 +1,7 @@
 
 <template>
-    <!-- Viser den side, der matcher URL'en -->
-    <NuxtPage />
+    <NuxtLayout>
+        <!-- Viser den aktuelle side -->
+        <NuxtPage />
+    </NuxtLayout>
 </template>

@@ -1,0 +1,28 @@
+
+/* Globale variabler */
+:root {
+    --color-primary: #292929;
+    --color-background: #ffffff;
+    --color-text: #222222;
+    --color-light: #f5f5f5;
+    --font-primary: Arial, sans-serif;
+    --spacing-small: 8px;
+    --spacing-medium: 16px;
+    --spacing-large: 32px;
+}
+
+/* Generel styling */
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: var(--font-primary);
+    color: var(--color-text);
+    background-color: var(--color-background);
+}
+
+h1, h2, h3, p {
+    margin-top: 0;
+}
