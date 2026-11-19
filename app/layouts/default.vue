@@ -3,6 +3,7 @@
     <div class="site-layout">
         <header>
             <h1>HUSET</h1>
+            <SiteNavigation />
         </header>
 
         <main>
