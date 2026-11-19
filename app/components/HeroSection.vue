@@ -1,13 +1,31 @@
 
+<script setup>
+    // Props modtager data fra den overordnede komponent
+    defineProps({
+        title: {
+            type: String,
+            default: 'HUSET Men & Women'
+        },
+        description: {
+            type: String,
+            default: ''
+        },
+        image: {
+            type: String,
+            default: ''
+        }
+    })
+</script>
+
 <template>
-    <section class="hero">
+    <section class="hero"
+             :style="image ? { backgroundImage: `url('${image}')` } : {}">
         <div class="hero-content">
-            <h1>HUSET Men & Women</h1>
-            <p>Mode og inspiration i Hvide Sande</p>
+            <h1>{{ title }}</h1>
+            <p>{{ description }}</p>
         </div>
     </section>
 </template>
-
 
 <style scoped>
     .hero {
@@ -19,13 +37,32 @@
         background-color: var(--color-primary);
         color: white;
         text-align: center;
+        background-size: cover;
+        background-position: center;
+        background-repeat: no-repeat;
+        position: relative;
+        isolation: isolate;
     }
 
-        .hero h1 {
-            font-size: clamp(2rem, 5vw, 4rem);
+        /* Mørkt lag mellem baggrundsbillede og tekst */
+        .hero::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.35);
+            z-index: -1;
         }
 
-        .hero p {
-            font-size: 1.2rem;
-        }
+    /* Holder teksten over det mørke lag */
+    .hero-content {
+        position: relative;
+    }
+
+    .hero h1 {
+        font-size: clamp(2rem, 5vw, 4rem);
+    }
+
+    .hero p {
+        font-size: 1.2rem;
+    }
 </style>
