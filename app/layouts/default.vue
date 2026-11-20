@@ -1,13 +1,23 @@
 
+<script setup>
+    // Midlertidige menupunkter til test
+    const menuItems = [
+        { label: 'Forside', path: '/' },
+        { label: 'Om os', path: '/om-os' },
+        { label: 'Kontakt', path: '/kontakt' }
+    ]
+</script>
+
 <template>
     <div class="site-layout">
         <header>
             <h1>HUSET</h1>
-            <SiteNavigation />
+
+            <!-- Sender menupunkterne videre som props -->
+            <SiteNavigation :menu-items="menuItems" />
         </header>
 
         <main>
-            <!-- Her vises indholdet fra den aktuelle side -->
             <slot />
         </main>
 

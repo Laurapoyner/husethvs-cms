@@ -1,10 +1,15 @@
 
-<script setup>// Midlertidige menupunkter
-const menuItems = [
-  { label: 'Forside', path: '/' },
-  { label: 'Om os', path: '/om-os' },
-  { label: 'Kontakt', path: '/kontakt' }
-]</script>
+
+<script setup>
+    // Modtager menupunkter fra den overordnede komponent
+    defineProps({
+        menuItems: {
+            type: Array,
+            default: () => []
+        }
+    })
+</script>
+
 
 <template>
     <nav aria-label="Hovednavigation">
