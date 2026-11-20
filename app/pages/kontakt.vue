@@ -1,12 +1,23 @@
 ﻿
+
+<script setup>
+    // Importerer de fælles butiksoplysninger
+    import { store } from '~/data/store.js'
+</script>
+
+
+
 <template>
     <section class="contact-page">
         <h1>Kontakt HUSET</h1>
         <p>Har du spørgsmål? Du er altid velkommen til at kontakte os.</p>
 
-        <StoreInfo address="Hvide Sande"
-                   phone=""
-                   email="" />
+        <StoreInfo :address="store.address"
+                   :phone="store.phone"
+                   :email="store.email" />
+
+        <OpeningHours :hours="store.openingHours" />
+
     </section>
 </template>
 
