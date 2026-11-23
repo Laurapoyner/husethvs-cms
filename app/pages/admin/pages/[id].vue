@@ -81,21 +81,20 @@
             return
         }
 
-        const newSection = {
+        sections.value.push({
             id: crypto.randomUUID(),
             type,
             title: '',
             text: '',
             image: '',
             imagePosition: 'left'
-        }
+        })
 
-        sections.value.push(newSection)
         errorMessage.value = ''
         successMessage.value = ''
     }
 
-    // Sletter et indholdsmodul
+    // Sletter et modul
     function removeSection(id) {
         sections.value = sections.value.filter(
             section => section.id !== id
@@ -120,7 +119,7 @@
         successMessage.value = ''
     }
 
-    // Viser et læsbart navn for modulet
+    // Giver modultyperne læsbare navne
     function getSectionLabel(type) {
         const labels = {
             hero: 'Hero',
@@ -145,7 +144,7 @@
         </p>
 
         <template v-else-if="page">
-            <!-- Sidens grundoplysninger -->
+            <!-- Formular til sideoplysninger -->
             <form class="edit-form" @submit.prevent="savePage">
                 <label for="title">Sidens titel</label>
                 <input id="title"
@@ -174,19 +173,18 @@
                 </button>
             </form>
 
-            <!-- Beskeder efter gemning -->
-            <p v-if="errorMessage" class="message" role="alert">
+            <p v-if="errorMessage" role="alert">
                 {{ errorMessage }}
             </p>
 
-            <p v-if="successMessage" class="message" role="status">
+            <p v-if="successMessage" role="status">
                 {{ successMessage }}
             </p>
 
-            <!-- Valg af indholdsmodul -->
+            <!-- Vælg indholdsmodul -->
             <AdminSectionTypeSelector @select="handleSectionSelect" />
 
-            <!-- Sidens indholdsmoduler -->
+            <!-- Editor til indholdsmoduler -->
             <div v-if="sections.length" class="sections-list">
                 <h2>Sidens indholdsmoduler</h2>
 
@@ -220,7 +218,7 @@
                         </div>
                     </div>
 
-                    <!-- Overskrift til alle modultyper -->
+                    <!-- Overskrift -->
                     <label :for="`section-title-${section.id}`">
                         Overskrift
                     </label>
@@ -229,7 +227,7 @@
                            type="text"
                            placeholder="Indtast overskrift" />
 
-                    <!-- Tekst / beskrivelse -->
+                    <!-- Beskrivelse / tekst -->
                     <label :for="`section-text-${section.id}`">
                         {{ section.type === 'hero' ? 'Beskrivelse' : 'Tekst' }}
                     </label>
@@ -238,7 +236,7 @@
                               placeholder="Indtast tekst"
                               rows="4" />
 
-                    <!-- Billedfelt til Hero og Billede og tekst -->
+                    <!-- Billede -->
                     <template v-if="section.type === 'hero' ||
                               section.type === 'imageText'">
                         <label :for="`section-image-${section.id}`">
@@ -249,14 +247,13 @@
                                type="url"
                                placeholder="https://eksempel.dk/billede.jpg" />
 
-                        <!-- Viser billedet i editoren -->
                         <img v-if="section.image"
                              :src="section.image"
                              alt="Forhåndsvisning af modulets billede"
                              class="image-preview" />
                     </template>
 
-                    <!-- Billedplacering kun til Billede og tekst -->
+                    <!-- Billedplacering -->
                     <template v-if="section.type === 'imageText'">
                         <label :for="`section-position-${section.id}`">
                             Billedplacering
@@ -273,12 +270,30 @@
                         </select>
                     </template>
                 </div>
-
-                <p class="save-hint">
-                    Husk at klikke på "Gem ændringer"
-                    for at gemme dine ændringer.
-                </p>
             </div>
+
+            <!-- LIVE PREVIEW -->
+            <div class="preview-section">
+                <h2>Forhåndsvisning af siden</h2>
+
+                <p class="preview-description">
+                    Her kan du se, hvordan indholdet vil se ud
+                    på hjemmesiden. Ændringerne vises med det samme.
+                </p>
+
+                <div class="preview-container">
+                    <SectionRenderer :sections="sections" />
+
+                    <p v-if="sections.length === 0" class="empty-preview">
+                        Tilføj et indholdsmodul for at se en forhåndsvisning.
+                    </p>
+                </div>
+            </div>
+
+            <p class="save-hint">
+                Husk at klikke på "Gem ændringer" øverst
+                for at gemme dine ændringer.
+            </p>
         </template>
     </section>
 </template>
@@ -365,6 +380,12 @@
         border: none;
     }
 
+    .section-item input,
+    .section-item textarea {
+        padding: 12px;
+        font: inherit;
+    }
+
     .image-preview {
         width: 100%;
         max-width: 400px;
@@ -373,11 +394,31 @@
         border-radius: 8px;
     }
 
-    .message {
-        margin-top: var(--spacing-medium);
+    /* Live preview */
+    .preview-section {
+        margin-top: 48px;
+    }
+
+    .preview-description {
+        color: #666;
+        margin-bottom: 20px;
+    }
+
+    .preview-container {
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        overflow: hidden;
+        background: white;
+    }
+
+    .empty-preview {
+        padding: 32px;
+        text-align: center;
+        color: #666;
     }
 
     .save-hint {
+        margin-top: 24px;
         font-size: 14px;
         color: #666;
     }
