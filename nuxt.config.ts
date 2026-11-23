@@ -9,7 +9,18 @@ export default defineNuxtConfig({
     css: ['~/assets/css/main.css'],
 
     security: {
-        // Deaktiverer rate limiting globalt
-        rateLimiter: false
+        rateLimiter: false,
+
+        headers: {
+            contentSecurityPolicy: {
+                'img-src': [
+                    "'self'",
+                    'data:',
+                    'https://www.husethvs.dk',
+                    'https://placehold.co'
+                ]
+            }
+        }
     }
+
 })

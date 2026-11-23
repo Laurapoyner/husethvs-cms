@@ -38,6 +38,8 @@
 
         sections.value = (newPage.sections ?? []).map(section => ({
             ...section,
+            title: section.title ?? '',
+            text: section.text ?? '',
             image: section.image ?? '',
             imagePosition: section.imagePosition ?? 'left'
         }))
@@ -74,6 +76,11 @@
 
     // Opretter et nyt indholdsmodul
     function handleSectionSelect(type) {
+        if (sections.value.length >= 50) {
+            errorMessage.value = 'En side kan højst indeholde 50 moduler.'
+            return
+        }
+
         const newSection = {
             id: crypto.randomUUID(),
             type,
@@ -84,10 +91,11 @@
         }
 
         sections.value.push(newSection)
+        errorMessage.value = ''
         successMessage.value = ''
     }
 
-    // Sletter et indholdsmodul fra listen
+    // Sletter et indholdsmodul
     function removeSection(id) {
         sections.value = sections.value.filter(
             section => section.id !== id
@@ -100,18 +108,27 @@
     function moveSection(index, direction) {
         const newIndex = index + direction
 
-        // Kontrollerer at den nye placering findes
         if (newIndex < 0 || newIndex >= sections.value.length) {
             return
         }
 
-        // Bytter de to modulers placeringer
         const movedSection = sections.value[index]
 
         sections.value.splice(index, 1)
         sections.value.splice(newIndex, 0, movedSection)
 
         successMessage.value = ''
+    }
+
+    // Viser et læsbart navn for modulet
+    function getSectionLabel(type) {
+        const labels = {
+            hero: 'Hero',
+            imageText: 'Billede og tekst',
+            text: 'Tekst'
+        }
+
+        return labels[type] ?? type
     }
 </script>
 
@@ -128,8 +145,7 @@
         </p>
 
         <template v-else-if="page">
-
-            <!-- Sidens oplysninger -->
+            <!-- Sidens grundoplysninger -->
             <form class="edit-form" @submit.prevent="savePage">
                 <label for="title">Sidens titel</label>
                 <input id="title"
@@ -153,20 +169,21 @@
                     <strong>Status:</strong> {{ page.status }}
                 </p>
 
-                <p v-if="errorMessage" role="alert">
-                    {{ errorMessage }}
-                </p>
-
-                <p v-if="successMessage" role="status">
-                    {{ successMessage }}
-                </p>
-
                 <button type="submit" :disabled="isSaving">
                     {{ isSaving ? 'Gemmer...' : 'Gem ændringer' }}
                 </button>
             </form>
 
-            <!-- Vælg indholdsmodul -->
+            <!-- Beskeder efter gemning -->
+            <p v-if="errorMessage" class="message" role="alert">
+                {{ errorMessage }}
+            </p>
+
+            <p v-if="successMessage" class="message" role="status">
+                {{ successMessage }}
+            </p>
+
+            <!-- Valg af indholdsmodul -->
             <AdminSectionTypeSelector @select="handleSectionSelect" />
 
             <!-- Sidens indholdsmoduler -->
@@ -178,10 +195,10 @@
                      class="section-item">
                     <div class="section-header">
                         <strong>
-                            {{ index + 1 }}. {{ section.type }}
+                            {{ index + 1 }}.
+                            {{ getSectionLabel(section.type) }}
                         </strong>
 
-                        <!-- Knapper til rækkefølge og sletning -->
                         <div class="section-actions">
                             <button type="button"
                                     :disabled="index === 0"
@@ -203,18 +220,63 @@
                         </div>
                     </div>
 
-                    <input v-model="section.title"
+                    <!-- Overskrift til alle modultyper -->
+                    <label :for="`section-title-${section.id}`">
+                        Overskrift
+                    </label>
+                    <input :id="`section-title-${section.id}`"
+                           v-model="section.title"
                            type="text"
-                           placeholder="Overskrift" />
+                           placeholder="Indtast overskrift" />
 
-                    <textarea v-model="section.text"
-                              placeholder="Indhold"
+                    <!-- Tekst / beskrivelse -->
+                    <label :for="`section-text-${section.id}`">
+                        {{ section.type === 'hero' ? 'Beskrivelse' : 'Tekst' }}
+                    </label>
+                    <textarea :id="`section-text-${section.id}`"
+                              v-model="section.text"
+                              placeholder="Indtast tekst"
                               rows="4" />
+
+                    <!-- Billedfelt til Hero og Billede og tekst -->
+                    <template v-if="section.type === 'hero' ||
+                              section.type === 'imageText'">
+                        <label :for="`section-image-${section.id}`">
+                            Billed-URL
+                        </label>
+                        <input :id="`section-image-${section.id}`"
+                               v-model="section.image"
+                               type="url"
+                               placeholder="https://eksempel.dk/billede.jpg" />
+
+                        <!-- Viser billedet i editoren -->
+                        <img v-if="section.image"
+                             :src="section.image"
+                             alt="Forhåndsvisning af modulets billede"
+                             class="image-preview" />
+                    </template>
+
+                    <!-- Billedplacering kun til Billede og tekst -->
+                    <template v-if="section.type === 'imageText'">
+                        <label :for="`section-position-${section.id}`">
+                            Billedplacering
+                        </label>
+
+                        <select :id="`section-position-${section.id}`"
+                                v-model="section.imagePosition">
+                            <option value="left">
+                                Billede til venstre
+                            </option>
+                            <option value="right">
+                                Billede til højre
+                            </option>
+                        </select>
+                    </template>
                 </div>
 
                 <p class="save-hint">
-                    Husk at klikke på "Gem ændringer" øverst
-                    for at gemme rækkefølge og sletninger.
+                    Husk at klikke på "Gem ændringer"
+                    for at gemme dine ændringer.
                 </p>
             </div>
         </template>
@@ -227,14 +289,18 @@
         margin: 0 auto;
     }
 
-    .edit-form {
+    .edit-form,
+    .section-item {
         display: flex;
         flex-direction: column;
         gap: var(--spacing-medium);
     }
 
         .edit-form input,
-        .edit-form button {
+        .edit-form button,
+        .section-item input,
+        .section-item textarea,
+        .section-item select {
             padding: 12px;
             font: inherit;
         }
@@ -261,9 +327,6 @@
     }
 
     .section-item {
-        display: flex;
-        flex-direction: column;
-        gap: var(--spacing-medium);
         padding: var(--spacing-large);
         margin-bottom: var(--spacing-medium);
         border: 1px solid #ddd;
@@ -296,16 +359,22 @@
                 cursor: not-allowed;
             }
 
-        .section-actions .delete-button {
-            background: #b42318;
-            color: white;
-            border: none;
-        }
+    .delete-button {
+        background: #b42318;
+        color: white;
+        border: none;
+    }
 
-    .section-item input,
-    .section-item textarea {
-        padding: 12px;
-        font: inherit;
+    .image-preview {
+        width: 100%;
+        max-width: 400px;
+        max-height: 250px;
+        object-fit: contain;
+        border-radius: 8px;
+    }
+
+    .message {
+        margin-top: var(--spacing-medium);
     }
 
     .save-hint {
