@@ -1,0 +1,17 @@
+/* Fælles design tokens. Bevarer eksisterende --color-primary og --spacing-* i main.css. */
+:root {
+  --ui-text: #222;
+  --ui-muted: #666;
+  --ui-surface: #fff;
+  --ui-border: #ddd;
+  --ui-danger: #b42318;
+  --ui-success: #16703c;
+  --ui-focus: #2563eb;
+  --ui-radius-sm: 6px;
+  --ui-radius-md: 8px;
+  --ui-radius-lg: 12px;
+  --ui-space-xs: 4px;
+  --ui-space-sm: 8px;
+  --ui-space-md: 16px;
+  --ui-space-lg: 24px;
+}

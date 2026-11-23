@@ -1,48 +1,31 @@
-
-<script setup>// Fortæller den overordnede komponent, hvad der blev valgt
+<script setup>
+// Sender den valgte type til sideeditoren
 const emit = defineEmits(['select'])
-
-// Tilgængelige indholdsmoduler
 const sectionTypes = [
-  { type: 'hero', label: 'Hero' },
-  { type: 'imageText', label: 'Billede og tekst' },
-  { type: 'text', label: 'Tekst' }
+    { type: 'hero', label: 'Hero' },
+    { type: 'imageText', label: 'Billede og tekst' },
+    { type: 'text', label: 'Tekst' }
 ]
-
-function selectSection(type) {
-  // Sender den valgte type videre
-  emit('select', type)
-}</script>
+</script>
 
 <template>
     <div class="section-selector">
-        <h2>Tilføj indholdsmodul</h2>
-
+        <h3>TilfÃ¸j indholdsmodul</h3>
         <div class="section-options">
-            <button v-for="section in sectionTypes"
-                    :key="section.type"
-                    type="button"
-                    @click="selectSection(section.type)">
-                {{ section.label }}
-            </button>
+            <AtomsBaseButton
+                v-for="section in sectionTypes"
+                :key="section.type"
+                variant="secondary"
+                @click="emit('select', section.type)"
+            >
+                + {{ section.label }}
+            </AtomsBaseButton>
         </div>
     </div>
 </template>
 
 <style scoped>
-    .section-selector {
-        margin-top: var(--spacing-large);
-    }
-
-    .section-options {
-        display: flex;
-        flex-wrap: wrap;
-        gap: var(--spacing-medium);
-    }
-
-        .section-options button {
-            padding: 12px 20px;
-            font: inherit;
-            cursor: pointer;
-        }
+.section-selector { margin: 20px 0; }
+.section-selector h3 { margin-bottom: 12px; }
+.section-options { display: flex; flex-wrap: wrap; gap: var(--ui-space-sm, 8px); }
 </style>

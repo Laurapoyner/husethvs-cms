@@ -1,127 +1,112 @@
-
-
 <script setup>
-    import { ref } from 'vue'
+import { ref } from 'vue'
+import '~/assets/css/tokens.css'
 
-    // Bruger administrationens layout
-    definePageMeta({
-        layout: 'admin'
-    })
+definePageMeta({ layout: 'admin' })
+const email = ref('')
+const password = ref('')
+const errorMessage = ref('')
+const successMessage = ref('')
+const isLoading = ref(false)
 
-    // Formularens værdier
-    const email = ref('')
-    const password = ref('')
-
-    // Status for login
-    const errorMessage = ref('')
-    const isLoading = ref(false)
-    // Besked ved korrekt login
-    const successMessage = ref('')
-
-    async function handleLogin() {
-        errorMessage.value = ''
-        successMessage.value = ''
-        isLoading.value = true
-
-        try {
-            // Sender loginoplysningerne til vores API
-            const response = await $fetch('/api/auth/login', {
-                method: 'POST',
-                body: {
-                    email: email.value,
-                    password: password.value
-                }
-            })
-
-            if (response.success) {
-                successMessage.value = 'Loginoplysningerne er korrekte!'
-            }
-
-        } catch (error) {
-            // Henter HTTP-status fra serveren
-            const status = error.statusCode ?? error.response?.status
-
-            if (status === 429) {
-                // For mange loginforsøg
-                errorMessage.value =
-                    'For mange loginforsøg. Prøv igen om 15 minutter.'
-            } else if (status === 401) {
-                // Forkert e-mail eller adgangskode
-                errorMessage.value =
-                    'Forkert e-mail eller adgangskode'
-            } else {
-                // Anden fejl fra serveren
-                errorMessage.value =
-                    'Der opstod en serverfejl ved login'
-            }
+// Beholder det eksisterende login-API og fejlhÃ¥ndtering.
+async function handleLogin() {
+    if (isLoading.value) return
+    errorMessage.value = ''
+    successMessage.value = ''
+    isLoading.value = true
+    try {
+        const response = await $fetch('/api/auth/login', {
+            method: 'POST',
+            body: { email: email.value, password: password.value }
+        })
+        if (response.success) {
+            successMessage.value = 'Loginoplysningerne er korrekte!'
         }
-         finally {
-            isLoading.value = false
-            password.value = ''
+    } catch (error) {
+        const status = error.statusCode ?? error.response?.status
+        if (status === 429) {
+            errorMessage.value = 'For mange loginforsÃ¸g. PrÃ¸v igen om 15 minutter.'
+        } else if (status === 401) {
+            errorMessage.value = 'Forkert e-mail eller adgangskode.'
+        } else {
+            errorMessage.value = 'Der opstod en serverfejl ved login.'
         }
+    } finally {
+        isLoading.value = false
+        password.value = ''
     }
+}
 </script>
-
 
 <template>
     <section class="login-page">
-        <h1>Administrator-login</h1>
-
-        <form @submit.prevent="handleLogin">
-            <label for="email">E-mail</label>
-            <input id="email"
-                   v-model="email"
-                   type="email"
-                   autocomplete="username"
-                   required />
-
-            <label for="password">Adgangskode</label>
-            <input id="password"
-                   v-model="password"
-                   type="password"
-                   autocomplete="current-password"
-                   required />
-
-            <!-- Viser fejl ved ugyldigt login -->
-            <p v-if="errorMessage" class="error-message" role="alert">
-                {{ errorMessage }}
-            </p>
-
-            <!-- Viser besked ved korrekt login -->
-            <p v-if="successMessage" role="status">
-                {{ successMessage }}
-            </p>
-
-            <button type="submit" :disabled="isLoading">
-                {{ isLoading ? 'Logger ind...' : 'Log ind' }}
-            </button>
-
-        </form>
+        <div class="login-card">
+            <header class="login-header">
+                <h1>Administrator-login</h1>
+                <p>Log ind for at administrere HUSETs hjemmeside.</p>
+            </header>
+            <form class="login-form" @submit.prevent="handleLogin">
+                <MoleculesFormField
+                    id="login-email"
+                    label="E-mail"
+                    required
+                    v-slot="{ id, describedBy }"
+                >
+                    <AtomsBaseInput
+                        :id="id" v-model="email" type="email"
+                        autocomplete="username"
+                        :aria-describedby="describedBy"
+                        required
+                    />
+                </MoleculesFormField>
+                <MoleculesFormField
+                    id="login-password"
+                    label="Adgangskode"
+                    required
+                    v-slot="{ id, describedBy }"
+                >
+                    <AtomsBaseInput
+                        :id="id" v-model="password" type="password"
+                        autocomplete="current-password"
+                        :aria-describedby="describedBy"
+                        required
+                    />
+                </MoleculesFormField>
+                <MoleculesAlertMessage v-if="errorMessage" variant="error">
+                    {{ errorMessage }}
+                </MoleculesAlertMessage>
+                <MoleculesAlertMessage v-if="successMessage" variant="success">
+                    {{ successMessage }}
+                </MoleculesAlertMessage>
+                <AtomsBaseButton
+                    class="login-button" type="submit" variant="primary"
+                    :disabled="isLoading"
+                >
+                    {{ isLoading ? 'Logger ind...' : 'Log ind' }}
+                </AtomsBaseButton>
+            </form>
+        </div>
     </section>
 </template>
 
 <style scoped>
-    .login-page {
-        max-width: 400px;
-        margin: 60px auto;
-        padding: var(--spacing-large);
-    }
-
-    form {
-        display: flex;
-        flex-direction: column;
-        gap: var(--spacing-medium);
-    }
-
-    input, button {
-        padding: 12px;
-        font: inherit;
-    }
-
-    button {
-        background: var(--color-primary);
-        color: white;
-        border: none;
-        cursor: pointer;
-    }
+/* Kun login-sidens eget layout ligger her. */
+.login-page { display: flex; justify-content: center; padding: 60px 20px; }
+.login-card {
+    width: 100%; max-width: 420px; padding: 32px;
+    background: var(--ui-surface, white);
+    border: 1px solid var(--ui-border, #ddd);
+    border-radius: var(--ui-radius-lg, 12px);
+    box-sizing: border-box;
+}
+.login-header { margin-bottom: 28px; }
+.login-header h1 { margin: 0 0 12px; }
+.login-header p { margin: 0; color: var(--ui-muted, #666); }
+.login-form { display: flex; flex-direction: column; gap: 20px; }
+.login-button { width: 100%; }
+@media (max-width: 600px) {
+    .login-page { padding: 24px 12px; }
+    .login-card { padding: 24px; }
+}
 </style>
