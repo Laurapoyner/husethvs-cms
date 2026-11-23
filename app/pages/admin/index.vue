@@ -1,8 +1,10 @@
 
 <script setup>// Bruger administrationens layout
-definePageMeta({
-  layout: 'admin'
-})</script>
+    definePageMeta({
+        layout: 'admin',
+        middleware: 'admin'
+    })
+</script>
 
 <template>
     <section class="dashboard">

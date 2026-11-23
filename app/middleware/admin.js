@@ -1,10 +1,13 @@
 
 export default defineNuxtRouteMiddleware(async () => {
-    // Undersøger om brugeren har en gyldig session
-    const { loggedIn, user } = await $fetch('/api/auth/session')
+    // Bruger Nuxts sessionfunktion
+    const { loggedIn, user, fetch } = useUserSession()
 
-    // Sender brugeren til login ved manglende adgang
-    if (!loggedIn || user?.role !== 'admin') {
+    // Henter den aktuelle session
+    await fetch()
+
+    // Kontrollerer om brugeren er administrator
+    if (!loggedIn.value || user.value?.role !== 'admin') {
         return navigateTo('/admin/login')
     }
 })

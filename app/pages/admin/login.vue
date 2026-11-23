@@ -36,9 +36,26 @@
             if (response.success) {
                 successMessage.value = 'Loginoplysningerne er korrekte!'
             }
-        } catch {
-            errorMessage.value = 'Forkert e-mail eller adgangskode'
-        } finally {
+
+        } catch (error) {
+            // Henter HTTP-status fra serveren
+            const status = error.statusCode ?? error.response?.status
+
+            if (status === 429) {
+                // For mange loginforsøg
+                errorMessage.value =
+                    'For mange loginforsøg. Prøv igen om 15 minutter.'
+            } else if (status === 401) {
+                // Forkert e-mail eller adgangskode
+                errorMessage.value =
+                    'Forkert e-mail eller adgangskode'
+            } else {
+                // Anden fejl fra serveren
+                errorMessage.value =
+                    'Der opstod en serverfejl ved login'
+            }
+        }
+         finally {
             isLoading.value = false
             password.value = ''
         }
