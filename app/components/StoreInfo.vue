@@ -1,23 +1,30 @@
 
-<script setup>// Butiksoplysninger modtages via props
-defineProps({
-  address: {
-    type: String,
-    default: ''
-  },
-  phone: {
-    type: String,
-    default: ''
-  },
-  email: {
-    type: String,
-    default: ''
-  }
-})</script>
+<script setup>
+    // Butiksoplysninger modtages via props
+    defineProps({
+        name: {
+            type: String,
+            default: ''
+        },
+        address: {
+            type: String,
+            default: ''
+        },
+        phone: {
+            type: String,
+            default: ''
+        },
+        email: {
+            type: String,
+            default: ''
+        }
+    })
+</script>
 
 <template>
     <section class="store-info">
-        <h2>Butiksinformation</h2>
+        <!-- Viser butikkens navn -->
+        <h2 v-if="name">{{ name }}</h2>
 
         <address>
             <p v-if="address">{{ address }}</p>

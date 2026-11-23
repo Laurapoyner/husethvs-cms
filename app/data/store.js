@@ -1,19 +1,22 @@
 
-// Midlertidige butiksdata til udvikling
+// Fælles butiksoplysninger
 // Senere hentes oplysningerne fra databasen
 
 export const store = {
     name: 'HUSET Men & Women',
-    address: 'Hvide Sande',
-    phone: '',
-    email: '',
-    openingHours: [
-        { name: 'Mandag', time: '10:00 - 17:00' },
-        { name: 'Tirsdag', time: '10:00 - 17:00' },
-        { name: 'Onsdag', time: '10:00 - 17:00' },
-        { name: 'Torsdag', time: '10:00 - 17:00' },
-        { name: 'Fredag', time: '10:00 - 17:00' },
-        { name: 'Lørdag', time: '10:00 - 14:00' },
-        { name: 'Søndag', time: 'Lukket' }
-    ]
+    email: 'info@husethvs.dk',
+
+    // HUSET Men & Women
+    address: 'Metheasvej 5, 6960 Hvide Sande',
+    phone: '+45 51 28 70 74',
+
+    // HUSET Outlet
+    outlet: {
+        name: 'HUSET Outlet',
+        address: 'Parallelvej 66, 6960 Hvide Sande',
+        phone: '+45 22 70 74 12'
+    },
+
+    // Midlertidige åbningstider
+    openingHours: []
 }
