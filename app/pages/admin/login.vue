@@ -1,22 +1,50 @@
 
+
 <script setup>
     import { ref } from 'vue'
 
-
-    // Brug admin-layoutet i stedet for hjemmesidens layout
+    // Bruger administrationens layout
     definePageMeta({
         layout: 'admin'
     })
 
+    // Formularens værdier
+    const email = ref('')
+    const password = ref('')
 
-// Midlertidige felter til loginformularen
-const email = ref('')
-const password = ref('')
+    // Status for login
+    const errorMessage = ref('')
+    const isLoading = ref(false)
+    // Besked ved korrekt login
+    const successMessage = ref('')
 
-function handleLogin() {
-  // Autentifikation implementeres senere
-  console.log('Loginformular indsendt')
-}</script>
+    async function handleLogin() {
+        errorMessage.value = ''
+        successMessage.value = ''
+        isLoading.value = true
+
+        try {
+            // Sender loginoplysningerne til vores API
+            const response = await $fetch('/api/auth/login', {
+                method: 'POST',
+                body: {
+                    email: email.value,
+                    password: password.value
+                }
+            })
+
+            if (response.success) {
+                successMessage.value = 'Loginoplysningerne er korrekte!'
+            }
+        } catch {
+            errorMessage.value = 'Forkert e-mail eller adgangskode'
+        } finally {
+            isLoading.value = false
+            password.value = ''
+        }
+    }
+</script>
+
 
 <template>
     <section class="login-page">
@@ -37,7 +65,20 @@ function handleLogin() {
                    autocomplete="current-password"
                    required />
 
-            <button type="submit">Log ind</button>
+            <!-- Viser fejl ved ugyldigt login -->
+            <p v-if="errorMessage" class="error-message" role="alert">
+                {{ errorMessage }}
+            </p>
+
+            <!-- Viser besked ved korrekt login -->
+            <p v-if="successMessage" role="status">
+                {{ successMessage }}
+            </p>
+
+            <button type="submit" :disabled="isLoading">
+                {{ isLoading ? 'Logger ind...' : 'Log ind' }}
+            </button>
+
         </form>
     </section>
 </template>
