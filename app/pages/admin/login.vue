@@ -1,6 +1,5 @@
 <script setup>
 import { ref } from 'vue'
-import '~/assets/css/tokens.css'
 
 definePageMeta({ layout: 'admin' })
 const email = ref('')
