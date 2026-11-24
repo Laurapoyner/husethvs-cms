@@ -19,7 +19,7 @@
     const slug = ref('')
     const showInNavigation = ref(false)
 
-    // Indholdsmodulerne og deres rækkefølge
+    // Sidens indholdsmoduler
     const sections = ref([])
 
     // Accordion og valgt modul
@@ -93,7 +93,7 @@
         }
     }
 
-    // Tilføjer et nyt indholdsmodul
+    // Tilføjer nyt indholdsmodul
     function handleSectionSelect(type) {
         if (sections.value.length >= 50) {
             errorMessage.value =
@@ -111,12 +111,9 @@
         }
 
         sections.value.push(newSection)
-
         expandedSections.value.push(newSection.id)
         selectedSectionId.value = newSection.id
-
         errorMessage.value = ''
-        hasUnsavedChanges.value = true
     }
 
     // Sletter et modul
@@ -132,11 +129,9 @@
         if (selectedSectionId.value === id) {
             selectedSectionId.value = null
         }
-
-        hasUnsavedChanges.value = true
     }
 
-    // Flytter et modul med op/ned-knapperne
+    // Flytter modul op eller ned
     function moveSection(index, direction) {
         const newIndex = index + direction
 
@@ -148,17 +143,15 @@
 
         sections.value.splice(index, 1)
         sections.value.splice(newIndex, 0, movedSection)
-
-        hasUnsavedChanges.value = true
     }
 
-    // Modtager en ændret rækkefølge fra drag-and-drop
+    // Registrerer ny rækkefølge fra drag-and-drop
     function handleReorder() {
         hasUnsavedChanges.value = true
         successMessage.value = ''
     }
 
-    // Viser læsbare modulnavne
+    // Læsbart navn til modultyperne
     function getSectionLabel(type) {
         const labels = {
             hero: 'Hero',
@@ -169,7 +162,7 @@
         return labels[type] ?? type
     }
 
-    // Gemmer siden og rækkefølgen i MongoDB
+    // Gemmer siden og modulerne i MongoDB
     async function savePage() {
         if (isSaving.value) return
 
@@ -184,8 +177,6 @@
                     title: title.value,
                     slug: slug.value,
                     showInNavigation: showInNavigation.value,
-
-                    // Arrayets rækkefølge gemmes i MongoDB
                     sections: sections.value
                 }
             })
@@ -193,6 +184,7 @@
             hasUnsavedChanges.value = false
             successMessage.value =
                 'Siden og indholdsmodulerne er gemt!'
+
         } catch (error) {
             const statusCode =
                 error.statusCode ?? error.response?.status
@@ -200,6 +192,7 @@
             errorMessage.value = statusCode === 409
                 ? 'Denne URL bruges allerede af en anden side.'
                 : 'Siden kunne ikke gemmes.'
+
         } finally {
             isSaving.value = false
         }
@@ -209,13 +202,11 @@
 <template>
     <section class="edit-page">
 
-        <!-- Overskrift og gem-knap -->
         <header class="page-header">
             <div>
                 <h1>Rediger side</h1>
                 <p>
-                    Rediger indholdet og flyt moduler
-                    direkte i forhåndsvisningen.
+                    Rediger indholdet og se ændringerne direkte.
                 </p>
             </div>
 
@@ -238,7 +229,6 @@
 
         <template v-else-if="page">
 
-            <!-- Besked om ændringer -->
             <p v-if="hasUnsavedChanges"
                class="unsaved-message"
                role="status">
@@ -255,12 +245,11 @@
                 {{ successMessage }}
             </MoleculesAlertMessage>
 
-            <!-- SIDEOPLYSNINGER -->
+            <!-- Sideoplysninger -->
             <div class="page-settings">
                 <h2>Sideoplysninger</h2>
 
                 <div class="settings-grid">
-
                     <MoleculesFormField id="page-title"
                                         label="Sidens titel"
                                         required
@@ -314,7 +303,7 @@
                         }">
                         <div class="section-header">
 
-                            <!-- Åbn eller luk modulet -->
+                            <!-- Accordion -->
                             <button type="button"
                                     class="section-toggle"
                                     :aria-expanded="isSectionExpanded(section.id)"
@@ -330,9 +319,8 @@
                                 </span>
                             </button>
 
+                            <!-- Flyt og slet -->
                             <div class="section-actions">
-
-                                <!-- Beholder knapperne som alternativ -->
                                 <AtomsBaseButton variant="secondary"
                                                  :disabled="index === 0"
                                                  :aria-label="`Flyt modul ${index + 1} op`"
@@ -358,7 +346,6 @@
                         <div :id="`content-${section.id}`"
                              v-show="isSectionExpanded(section.id)"
                              class="section-content">
-
                             <MoleculesFormField :id="`title-${section.id}`"
                                                 label="Overskrift"
                                                 v-slot="{ id, describedBy }">
@@ -380,23 +367,22 @@
                                                    placeholder="Indtast tekst" />
                             </MoleculesFormField>
 
-                            <!-- Billedfelt til Hero og Billede og tekst -->
+                            <!-- Billede til Hero og Billede og tekst -->
                             <template v-if="section.type === 'hero' ||
                                       section.type === 'imageText'">
+                                <!-- NYT: Upload til MongoDB -->
+                                <AdminImagePicker v-model="section.image" />
+
+                                <!-- Beholder manuel billed-URL -->
                                 <MoleculesFormField :id="`image-${section.id}`"
-                                                    label="Billed-URL"
+                                                    label="Eller indsæt billed-URL"
                                                     v-slot="{ id, describedBy }">
                                     <AtomsBaseInput :id="id"
                                                     v-model="section.image"
-                                                    type="url"
+                                                    type="text"
                                                     :aria-describedby="describedBy"
                                                     placeholder="https://eksempel.dk/billede.jpg" />
                                 </MoleculesFormField>
-
-                                <img v-if="section.image"
-                                     :src="section.image"
-                                     alt="Forhåndsvisning af billede"
-                                     class="image-thumbnail" />
                             </template>
 
                             <!-- Billedplacering -->
@@ -409,12 +395,11 @@
                                                  :options="imagePositions"
                                                  :aria-describedby="describedBy" />
                             </MoleculesFormField>
-
                         </div>
                     </div>
                 </div>
 
-                <!-- HØJRE: DRAG-AND-DROP PREVIEW -->
+                <!-- HØJRE: LIVE PREVIEW -->
                 <div class="preview-panel">
                     <div class="preview-heading">
                         <h2>Live preview</h2>
@@ -422,8 +407,6 @@
                     </div>
 
                     <div class="preview-container">
-
-                        <!-- Synkroniserer rækkefølgen med editoren -->
                         <AdminPagePreview v-model:sections="sections"
                                           :selected-id="selectedSectionId"
                                           @select="selectPreviewSection"
@@ -472,7 +455,6 @@
             color: var(--ui-muted, #666);
         }
 
-    /* Sidens grundoplysninger */
     .page-settings {
         padding: var(--ui-space-lg, 24px);
         margin-bottom: 24px;
@@ -502,7 +484,7 @@
         margin-bottom: 0;
     }
 
-    /* 20 % editor / 80 % preview */
+    /* Editor 20 % / preview 80 % */
     .editor-layout {
         display: grid;
         grid-template-columns: minmax(300px, 1fr) minmax(0, 4fr);
@@ -577,14 +559,6 @@
         border-top: 1px solid var(--ui-border, #ddd);
     }
 
-    .image-thumbnail {
-        max-width: 200px;
-        max-height: 140px;
-        object-fit: contain;
-        margin-top: 8px;
-    }
-
-    /* Live preview */
     .preview-panel {
         position: sticky;
         top: 24px;
