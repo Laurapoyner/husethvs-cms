@@ -1,16 +1,16 @@
 
-<script setup>// Modtager en liste af indholdsmoduler
-defineProps({
-  sections: {
-    type: Array,
-    default: () => []
-  }
-})</script>
+<script setup>
+    defineProps({
+        sections: {
+            type: Array,
+            default: () => []
+        }
+    })
+</script>
 
 <template>
-    <!-- Viser det rigtige modul ud fra dets type -->
-    <template v-for="section in sections" :key="section.id">
-
+    <template v-for="section in sections"
+              :key="section.id">
         <HeroSection v-if="section.type === 'hero'"
                      :title="section.title"
                      :description="section.text"
@@ -26,5 +26,14 @@ defineProps({
                      :title="section.title"
                      :text="section.text" />
 
+        <OpeningHoursSection v-else-if="section.type === 'openingHours'"
+                             :title="section.title"
+                             :text="section.text"
+                             :hours="section.hours" />
+
+        <ContactSection v-else-if="section.type === 'contact'"
+                        :title="section.title"
+                        :text="section.text"
+                        :contact="section.contact" />
     </template>
 </template>

@@ -1,65 +1,99 @@
 
 <script setup>
-    import { ref, watch } from 'vue'
+    import { ref, watch, nextTick } from 'vue'
 
     definePageMeta({
         layout: 'admin',
         middleware: 'admin'
     })
 
-    // Henter siden fra MongoDB
     const route = useRoute()
 
     const { data: page, status, error } = await useFetch(
         `/api/admin/pages/${route.params.id}`
     )
 
-    // Sidens oplysninger
     const title = ref('')
     const slug = ref('')
     const showInNavigation = ref(false)
-
-    // Sidens indholdsmoduler
     const sections = ref([])
-
-    // Accordion og valgt modul
     const expandedSections = ref([])
     const selectedSectionId = ref(null)
 
-    // Status for gemning
     const isSaving = ref(false)
     const hasUnsavedChanges = ref(false)
     const errorMessage = ref('')
     const successMessage = ref('')
 
-    // Valgmuligheder til billedplacering
     const imagePositions = [
         { value: 'left', label: 'Venstre' },
         { value: 'right', label: 'Højre' }
     ]
 
-    // Udfylder editoren med data fra MongoDB
-    watch(page, (newPage) => {
+    // Standardåbningstider
+    function createDefaultHours() {
+        return [
+            'Mandag',
+            'Tirsdag',
+            'Onsdag',
+            'Torsdag',
+            'Fredag',
+            'Lørdag',
+            'Søndag'
+        ].map(name => ({
+            name,
+            closed: name === 'Søndag',
+            open: '10:00',
+            close: '17:00'
+        }))
+    }
+
+    // Standardkontaktoplysninger
+    function createDefaultContact() {
+        return {
+            storeName: '',
+            address: '',
+            postalCode: '',
+            city: '',
+            phone: '',
+            email: ''
+        }
+    }
+
+    // Klargør sidens data
+    watch(page, newPage => {
         if (!newPage) return
 
         title.value = newPage.title ?? ''
         slug.value = newPage.slug ?? ''
-        showInNavigation.value = newPage.showInNavigation ?? false
+        showInNavigation.value =
+            newPage.showInNavigation ?? false
 
         sections.value = (newPage.sections ?? []).map(section => ({
             ...section,
             title: section.title ?? '',
             text: section.text ?? '',
             image: section.image ?? '',
-            imagePosition: section.imagePosition ?? 'left'
+            imagePosition: section.imagePosition ?? 'left',
+
+            hours: section.hours ??
+                (section.type === 'openingHours'
+                    ? createDefaultHours()
+                    : undefined),
+
+            contact: {
+                ...createDefaultContact(),
+                ...(section.contact ?? {})
+            }
         }))
 
         expandedSections.value = []
         selectedSectionId.value = null
         hasUnsavedChanges.value = false
+
     }, { immediate: true })
 
-    // Registrerer ændringer i sideoplysninger og moduler
+    // Registrér ændringer
     watch(
         [title, slug, showInNavigation, sections],
         () => {
@@ -69,31 +103,42 @@
         { deep: true }
     )
 
-    // Åbner eller lukker et modul
-    function toggleSection(id) {
-        if (expandedSections.value.includes(id)) {
-            expandedSections.value = expandedSections.value.filter(
-                sectionId => sectionId !== id
-            )
-        } else {
-            expandedSections.value.push(id)
-        }
-    }
-
     function isSectionExpanded(id) {
         return expandedSections.value.includes(id)
     }
 
-    // Klik på preview åbner modulet i editoren
+    function toggleSection(id) {
+        if (isSectionExpanded(id)) {
+            expandedSections.value =
+                expandedSections.value.filter(item => item !== id)
+        } else {
+            expandedSections.value.push(id)
+        }
+
+        selectedSectionId.value = id
+    }
+
+    // Vælg modul fra live preview
     function selectPreviewSection(id) {
         selectedSectionId.value = id
 
-        if (!expandedSections.value.includes(id)) {
+        if (!isSectionExpanded(id)) {
             expandedSections.value.push(id)
         }
+
+        nextTick(() => {
+            const element = document.getElementById(
+                `editor-section-${id}`
+            )
+
+            element?.scrollIntoView({
+                behavior: 'smooth',
+                block: 'nearest'
+            })
+        })
     }
 
-    // Tilføjer nyt indholdsmodul
+    // Tilføj nyt modul
     function handleSectionSelect(type) {
         if (sections.value.length >= 50) {
             errorMessage.value =
@@ -104,19 +149,35 @@
         const newSection = {
             id: crypto.randomUUID(),
             type,
-            title: '',
+
+            title:
+                type === 'openingHours'
+                    ? 'Åbningstider'
+                    : type === 'contact'
+                        ? 'Kontakt os'
+                        : '',
+
             text: '',
             image: '',
-            imagePosition: 'left'
+            imagePosition: 'left',
+
+            ...(type === 'openingHours'
+                ? { hours: createDefaultHours() }
+                : {}),
+
+            ...(type === 'contact'
+                ? { contact: createDefaultContact() }
+                : {})
         }
 
         sections.value.push(newSection)
         expandedSections.value.push(newSection.id)
         selectedSectionId.value = newSection.id
+
         errorMessage.value = ''
     }
 
-    // Sletter et modul
+    // Slet modul
     function removeSection(id) {
         sections.value = sections.value.filter(
             section => section.id !== id
@@ -131,38 +192,43 @@
         }
     }
 
-    // Flytter modul op eller ned
+    // Flyt modul
     function moveSection(index, direction) {
         const newIndex = index + direction
 
-        if (newIndex < 0 || newIndex >= sections.value.length) {
+        if (
+            newIndex < 0 ||
+            newIndex >= sections.value.length
+        ) {
             return
         }
 
-        const movedSection = sections.value[index]
+        const moved = sections.value[index]
 
         sections.value.splice(index, 1)
-        sections.value.splice(newIndex, 0, movedSection)
+        sections.value.splice(newIndex, 0, moved)
     }
 
-    // Registrerer ny rækkefølge fra drag-and-drop
+    // Drag-and-drop
     function handleReorder() {
         hasUnsavedChanges.value = true
         successMessage.value = ''
     }
 
-    // Læsbart navn til modultyperne
+    // Modultitler
     function getSectionLabel(type) {
         const labels = {
             hero: 'Hero',
             imageText: 'Billede og tekst',
-            text: 'Tekst'
+            text: 'Tekst',
+            openingHours: 'Åbningstider',
+            contact: 'Kontaktoplysninger'
         }
 
         return labels[type] ?? type
     }
 
-    // Gemmer siden og modulerne i MongoDB
+    // Gem siden
     async function savePage() {
         if (isSaving.value) return
 
@@ -171,15 +237,18 @@
         successMessage.value = ''
 
         try {
-            await $fetch(`/api/admin/pages/${route.params.id}`, {
-                method: 'PATCH',
-                body: {
-                    title: title.value,
-                    slug: slug.value,
-                    showInNavigation: showInNavigation.value,
-                    sections: sections.value
+            await $fetch(
+                `/api/admin/pages/${route.params.id}`,
+                {
+                    method: 'PATCH',
+                    body: {
+                        title: title.value,
+                        slug: slug.value,
+                        showInNavigation: showInNavigation.value,
+                        sections: sections.value
+                    }
                 }
-            })
+            )
 
             hasUnsavedChanges.value = false
             successMessage.value =
@@ -189,9 +258,10 @@
             const statusCode =
                 error.statusCode ?? error.response?.status
 
-            errorMessage.value = statusCode === 409
-                ? 'Denne URL bruges allerede af en anden side.'
-                : 'Siden kunne ikke gemmes.'
+            errorMessage.value =
+                statusCode === 409
+                    ? 'Denne URL bruges allerede af en anden side.'
+                    : 'Siden kunne ikke gemmes.'
 
         } finally {
             isSaving.value = false
@@ -202,11 +272,12 @@
 <template>
     <section class="edit-page">
 
+        <!-- SIDEHEADER -->
         <header class="page-header">
             <div>
                 <h1>Rediger side</h1>
                 <p>
-                    Rediger indholdet og se ændringerne direkte.
+                    Rediger indhold og se ændringerne direkte.
                 </p>
             </div>
 
@@ -218,6 +289,7 @@
             </AtomsBaseButton>
         </header>
 
+        <!-- LOADING / ERROR -->
         <p v-if="status === 'pending'">
             Henter siden...
         </p>
@@ -229,6 +301,7 @@
 
         <template v-else-if="page">
 
+            <!-- BESKEDER -->
             <p v-if="hasUnsavedChanges"
                class="unsaved-message"
                role="status">
@@ -245,7 +318,7 @@
                 {{ successMessage }}
             </MoleculesAlertMessage>
 
-            <!-- Sideoplysninger -->
+            <!-- SIDEOPLYSNINGER -->
             <div class="page-settings">
                 <h2>Sideoplysninger</h2>
 
@@ -277,14 +350,17 @@
                 </label>
 
                 <p class="page-status">
-                    <strong>Status:</strong> {{ page.status }}
+                    <strong>Status:</strong>
+                    {{ page.status }}
                 </p>
             </div>
 
+            <!-- CMS EDITOR -->
             <div class="editor-layout">
 
-                <!-- VENSTRE: EDITOR -->
-                <div class="editor-panel">
+                <!-- VENSTRE PANEL -->
+                <aside class="editor-panel"
+                       aria-label="Rediger indholdsmoduler">
                     <h2>Indholdsmoduler</h2>
 
                     <AdminSectionTypeSelector @select="handleSectionSelect" />
@@ -294,7 +370,9 @@
                         Siden har endnu ingen indholdsmoduler.
                     </p>
 
+                    <!-- MODULLISTE -->
                     <div v-for="(section, index) in sections"
+                         :id="`editor-section-${section.id}`"
                          :key="section.id"
                          class="section-item"
                          :class="{
@@ -303,49 +381,90 @@
                         }">
                         <div class="section-header">
 
-                            <!-- Accordion -->
+                            <!-- Åbn / luk modul -->
                             <button type="button"
                                     class="section-toggle"
-                                    :aria-expanded="isSectionExpanded(section.id)"
-                                    :aria-controls="`content-${section.id}`"
+                                    :aria-expanded="
+                                    isSectionExpanded(section.id)
+                                "
+                                    :aria-controls="
+                                    `content-${section.id}`
+                                "
                                     @click="toggleSection(section.id)">
-                                <span>
+                                <span class="section-index">
                                     {{ index + 1 }}.
-                                    {{ getSectionLabel(section.type) }}
                                 </span>
 
-                                <span aria-hidden="true">
-                                    {{ isSectionExpanded(section.id) ? '⌄' : '›' }}
+                                <span class="section-label">
+                                    <strong>
+                                        {{
+                                            getSectionLabel(
+                                                section.type
+                                            )
+                                        }}
+                                    </strong>
+
+                                    <small v-if="section.title">
+                                        {{ section.title }}
+                                    </small>
                                 </span>
+
+                                <svg class="section-chevron"
+                                     :class="{
+                                        'section-chevron--open':
+                                            isSectionExpanded(section.id)
+                                    }"
+                                     viewBox="0 0 24 24"
+                                     aria-hidden="true"
+                                     fill="none"
+                                     stroke="currentColor"
+                                     stroke-width="1.8"
+                                     stroke-linecap="round"
+                                     stroke-linejoin="round">
+                                    <path d="m9 18 6-6-6-6" />
+                                </svg>
                             </button>
 
-                            <!-- Flyt og slet -->
+                            <!-- GENANVENDELIGE IKONKNAPPER -->
                             <div class="section-actions">
-                                <AtomsBaseButton variant="secondary"
-                                                 :disabled="index === 0"
-                                                 :aria-label="`Flyt modul ${index + 1} op`"
-                                                 @click="moveSection(index, -1)">
-                                    ↑
-                                </AtomsBaseButton>
+                                <AtomsBaseIconButton icon="up"
+                                                     :disabled="index === 0"
+                                                     :label="
+                                        `Flyt modul ${index + 1} op`
+                                    "
+                                                     @click.stop="
+                                        moveSection(index, -1)
+                                    " />
 
-                                <AtomsBaseButton variant="secondary"
-                                                 :disabled="index === sections.length - 1"
-                                                 :aria-label="`Flyt modul ${index + 1} ned`"
-                                                 @click="moveSection(index, 1)">
-                                    ↓
-                                </AtomsBaseButton>
+                                <AtomsBaseIconButton icon="down"
+                                                     :disabled="
+                                        index === sections.length - 1
+                                    "
+                                                     :label="
+                                        `Flyt modul ${index + 1} ned`
+                                    "
+                                                     @click.stop="
+                                        moveSection(index, 1)
+                                    " />
 
-                                <AtomsBaseButton variant="danger"
-                                                 @click="removeSection(section.id)">
-                                    Slet
-                                </AtomsBaseButton>
+                                <AtomsBaseIconButton icon="trash"
+                                                     variant="danger"
+                                                     :label="
+                                        `Slet modul ${index + 1}`
+                                    "
+                                                     @click.stop="
+                                        removeSection(section.id)
+                                    " />
                             </div>
                         </div>
 
-                        <!-- Felter til modulets indhold -->
+                        <!-- MODULINDHOLD -->
                         <div :id="`content-${section.id}`"
                              v-show="isSectionExpanded(section.id)"
                              class="section-content">
+
+                            <!-- OVERSKRIFT:
+                                 Vises først, ligesom i preview -->
                             <MoleculesFormField :id="`title-${section.id}`"
                                                 label="Overskrift"
                                                 v-slot="{ id, describedBy }">
@@ -355,10 +474,14 @@
                                                 placeholder="Indtast overskrift" />
                             </MoleculesFormField>
 
+                            <!-- TEKST:
+                                 Vises som det andet felt -->
                             <MoleculesFormField :id="`text-${section.id}`"
-                                                :label="section.type === 'hero'
-                                    ? 'Beskrivelse'
-                                    : 'Tekst'"
+                                                :label="
+                                    section.type === 'hero'
+                                        ? 'Beskrivelse'
+                                        : 'Tekst'
+                                "
                                                 v-slot="{ id, describedBy }">
                                 <AtomsBaseTextarea :id="id"
                                                    v-model="section.text"
@@ -367,13 +490,24 @@
                                                    placeholder="Indtast tekst" />
                             </MoleculesFormField>
 
-                            <!-- Billede til Hero og Billede og tekst -->
-                            <template v-if="section.type === 'hero' ||
-                                      section.type === 'imageText'">
-                                <!-- NYT: Upload til MongoDB -->
+                            <!-- KONTAKTOPLYSNINGER:
+                                 Kommer efter overskrift og tekst -->
+                            <AdminContactEditor v-if="section.type === 'contact'"
+                                                :section="section" />
+
+                            <!-- ÅBNINGSTIDER -->
+                            <AdminOpeningHoursEditor v-if="
+                                    section.type === 'openingHours'
+                                "
+                                                     :section="section" />
+
+                            <!-- BILLEDER -->
+                            <template v-if="
+                                    section.type === 'hero' ||
+                                    section.type === 'imageText'
+                                ">
                                 <AdminImagePicker v-model="section.image" />
 
-                                <!-- Beholder manuel billed-URL -->
                                 <MoleculesFormField :id="`image-${section.id}`"
                                                     label="Eller indsæt billed-URL"
                                                     v-slot="{ id, describedBy }">
@@ -385,7 +519,7 @@
                                 </MoleculesFormField>
                             </template>
 
-                            <!-- Billedplacering -->
+                            <!-- BILLEDE VENSTRE / HØJRE -->
                             <MoleculesFormField v-if="section.type === 'imageText'"
                                                 :id="`position-${section.id}`"
                                                 label="Billedplacering"
@@ -395,11 +529,12 @@
                                                  :options="imagePositions"
                                                  :aria-describedby="describedBy" />
                             </MoleculesFormField>
+
                         </div>
                     </div>
-                </div>
+                </aside>
 
-                <!-- HØJRE: LIVE PREVIEW -->
+                <!-- HØJRE PANEL -->
                 <div class="preview-panel">
                     <div class="preview-heading">
                         <h2>Live preview</h2>
@@ -421,8 +556,10 @@
             </div>
 
             <p class="save-hint">
-                Husk at gemme ændringerne, inden du forlader siden.
+                Husk at gemme ændringerne,
+                inden du forlader siden.
             </p>
+
         </template>
     </section>
 </template>
@@ -455,8 +592,9 @@
             color: var(--ui-muted, #666);
         }
 
+    /* Sideoplysninger */
     .page-settings {
-        padding: var(--ui-space-lg, 24px);
+        padding: 24px;
         margin-bottom: 24px;
         background: var(--ui-surface, white);
         border: 1px solid var(--ui-border, #ddd);
@@ -484,7 +622,7 @@
         margin-bottom: 0;
     }
 
-    /* Editor 20 % / preview 80 % */
+    /* Editorlayout */
     .editor-layout {
         display: grid;
         grid-template-columns: minmax(300px, 1fr) minmax(0, 4fr);
@@ -502,63 +640,111 @@
             margin-top: 0;
         }
 
-    /* Accordion */
+    /* Kompakte indholdsmoduler */
     .section-item {
-        padding: 16px;
-        margin-top: 12px;
+        margin-top: 8px;
         background: var(--ui-surface, white);
         border: 1px solid var(--ui-border, #ddd);
         border-radius: var(--ui-radius-md, 8px);
+        scroll-margin-top: 24px;
+        overflow: hidden;
     }
 
     .section-item--selected {
-        border-color: var(--color-primary, #222);
-        box-shadow: 0 0 0 2px var(--color-primary, #222);
+        border-color: var(--ui-text, #303030);
+        box-shadow: 0 0 0 1px var(--ui-text, #303030);
     }
 
     .section-header {
         display: flex;
-        flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
-        gap: 12px;
+        gap: 0;
+        min-height: 50px;
+        padding: 5px 7px;
     }
 
     .section-toggle {
         display: flex;
         align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        flex: 1;
+        gap: 8px;
+        flex: 1 1 auto;
         min-width: 0;
-        padding: 8px;
+        padding: 7px 4px;
         background: transparent;
         border: 0;
-        font: inherit;
-        font-weight: 600;
+        border-radius: 5px;
         text-align: left;
+        font: inherit;
+        color: var(--ui-text, #303030);
         cursor: pointer;
     }
 
         .section-toggle:hover {
-            background: #f5f5f5;
+            background: #f6f6f6;
         }
+
+        .section-toggle:focus-visible {
+            outline: 2px solid var(--ui-focus, #2563eb);
+            outline-offset: 2px;
+        }
+
+    .section-index {
+        color: var(--ui-muted, #666);
+        font-size: 12px;
+        flex: none;
+    }
+
+    .section-label {
+        min-width: 0;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+        .section-label strong {
+            font-size: 13px;
+            font-weight: 600;
+            line-height: 1.25;
+        }
+
+        .section-label small {
+            color: var(--ui-muted, #666);
+            font-size: 11px;
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+
+    .section-chevron {
+        width: 15px;
+        height: 15px;
+        flex: none;
+        color: var(--ui-muted, #666);
+        transition: transform .15s ease;
+    }
+
+    .section-chevron--open {
+        transform: rotate(90deg);
+    }
 
     .section-actions {
         display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
+        align-items: center;
+        gap: 1px;
+        flex: none;
     }
 
     .section-content {
         display: flex;
         flex-direction: column;
-        gap: 18px;
-        padding-top: 20px;
-        margin-top: 12px;
-        border-top: 1px solid var(--ui-border, #ddd);
+        gap: 16px;
+        padding: 16px 12px 18px;
+        border-top: 1px solid var(--ui-border, #eee);
     }
 
+    /* Live preview */
     .preview-panel {
         position: sticky;
         top: 24px;
@@ -604,7 +790,7 @@
         margin-top: 24px;
     }
 
-    /* Responsive */
+    /* Responsivt design */
     @media (max-width: 1499px) {
         .editor-layout {
             grid-template-columns: minmax(280px, 1fr) minmax(0, 2fr);

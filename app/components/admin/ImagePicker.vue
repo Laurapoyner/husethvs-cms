@@ -1,111 +1,214 @@
 
-<script setup>import { ref } from 'vue'
+<script setup>
+    import { ref } from 'vue'
 
-// Billedets nuværende URL fra indholdsmodulet
-defineProps({
-    modelValue: {
-        type: String,
-        default: ''
+    // Billedets nuværende URL fra indholdsmodulet
+    defineProps({
+        modelValue: {
+            type: String,
+            default: ''
+        }
+    })
+
+    // Sender billedets URL tilbage til sideeditoren
+    const emit = defineEmits(['update:modelValue'])
+
+    const isUploading = ref(false)
+    const errorMessage = ref('')
+    const uploadMessage = ref('')
+
+    // Begrænsninger for billeder
+    const maxOriginalSize = 20 * 1024 * 1024
+    const maxUploadSize = 5 * 1024 * 1024
+    const maxDimension = 1920
+
+    // Optimerer billedet til WebP i browseren
+    async function optimizeImage(file) {
+        const bitmap = await createImageBitmap(file)
+
+        try {
+            const scale = Math.min(
+                1,
+                maxDimension / Math.max(bitmap.width, bitmap.height)
+            )
+
+            let width = Math.max(1, Math.round(bitmap.width * scale))
+            let height = Math.max(1, Math.round(bitmap.height * scale))
+
+            const canvas = document.createElement('canvas')
+            const context = canvas.getContext('2d')
+
+            if (!context) {
+                throw new Error('Canvas understøttes ikke')
+            }
+
+            // Forsøger forskellige kvaliteter og størrelser
+            for (let attempt = 0; attempt < 5; attempt++) {
+                canvas.width = width
+                canvas.height = height
+
+                context.clearRect(0, 0, width, height)
+                context.drawImage(bitmap, 0, 0, width, height)
+
+                const quality = Math.max(0.5, 0.85 - attempt * 0.1)
+
+                const blob = await new Promise(resolve => {
+                    canvas.toBlob(resolve, 'image/webp', quality)
+                })
+
+                if (!blob || blob.type !== 'image/webp') {
+                    throw new Error('Kunne ikke konvertere til WebP')
+                }
+
+                if (blob.size <= maxUploadSize) {
+                    return new File(
+                        [blob],
+                        `image-${Date.now()}.webp`,
+                        { type: 'image/webp' }
+                    )
+                }
+
+                width = Math.max(1, Math.round(width * 0.8))
+                height = Math.max(1, Math.round(height * 0.8))
+            }
+
+            throw new Error('Billedet kunne ikke komprimeres nok')
+        } finally {
+            bitmap.close()
+        }
     }
-})
 
-// Sender den nye billed-URL tilbage til editoren
-const emit = defineEmits(['update:modelValue'])
+    // Uploader et nyt billede til MongoDB
+    async function selectImage(event) {
+        const input = event.target
+        const file = input.files?.[0]
 
-const isUploading = ref(false)
-const errorMessage = ref('')
+        if (!file || isUploading.value) return
 
-const maxFileSize = 5 * 1024 * 1024
+        errorMessage.value = ''
+        uploadMessage.value = ''
 
-// Uploader et billede til MongoDB gennem vores API
-async function selectImage(event) {
-    const input = event.target
-    const file = input.files?.[0]
+        const allowedTypes = [
+            'image/jpeg',
+            'image/png',
+            'image/webp'
+        ]
 
-    if (!file) return
+        if (!allowedTypes.includes(file.type)) {
+            errorMessage.value = 'Vælg et JPG-, PNG- eller WebP-billede.'
+            input.value = ''
+            return
+        }
 
-    errorMessage.value = ''
+        if (file.size > maxOriginalSize) {
+            errorMessage.value = 'Originalbilledet må højst fylde 20 MB.'
+            input.value = ''
+            return
+        }
 
-    const allowedTypes = [
-        'image/jpeg',
-        'image/png',
-        'image/webp'
-    ]
+        isUploading.value = true
 
-    // Kontrollerer filtype og størrelse
-    if (!allowedTypes.includes(file.type)) {
-        errorMessage.value = 'Vælg et JPG-, PNG- eller WebP-billede.'
-        input.value = ''
-        return
+        try {
+            uploadMessage.value = 'Optimerer billede...'
+
+            // Komprimerer billedet før upload
+            const optimizedFile = await optimizeImage(file)
+
+            const formData = new FormData()
+            formData.append('file', optimizedFile)
+
+            uploadMessage.value = 'Uploader billede...'
+
+            // Gemmer billedfilen i MongoDB
+            const response = await $fetch('/api/admin/images', {
+                method: 'POST',
+                body: formData
+            })
+
+            // Opdaterer indholdsmodulets billed-URL
+            emit(
+                'update:modelValue',
+                `/api/images/${response.imageId}`
+            )
+
+            uploadMessage.value = 'Billedet er uploadet!'
+
+        } catch (error) {
+            const statusCode =
+                error.statusCode ?? error.response?.status
+
+            errorMessage.value = statusCode === 413
+                ? 'Billedet er for stort til serveren.'
+                : 'Billedet kunne ikke optimeres eller uploades.'
+
+            uploadMessage.value = ''
+        } finally {
+            isUploading.value = false
+            input.value = ''
+        }
     }
 
-    if (file.size > maxFileSize) {
-        errorMessage.value = 'Billedet må højst fylde 5 MB.'
-        input.value = ''
-        return
-    }
+    // NYT: Vælger et eksisterende billede fra mediebiblioteket
+    function selectLibraryImage(imageUrl) {
+        if (isUploading.value) return
 
-    // Multipart-formular med billedfilen
-    const formData = new FormData()
-    formData.append('file', file)
-
-    isUploading.value = true
-
-    try {
-        // Gemmer billedfilen i MongoDB
-        const response = await $fetch('/api/admin/images', {
-            method: 'POST',
-            body: formData
-        })
-
-        // Billedet kan nu hentes gennem vores GET API
-        const imageUrl = `/api/images/${response.imageId}`
-
-        // Opdaterer indholdsmodulet i sideeditoren
+        // Genbruger billedets URL uden at uploade igen
         emit('update:modelValue', imageUrl)
 
-    } catch (error) {
-        const statusCode =
-            error.statusCode ?? error.response?.status
-
-        errorMessage.value = statusCode === 413
-            ? 'Billedet er for stort.'
-            : 'Billedet kunne ikke uploades.'
-
-    } finally {
-        isUploading.value = false
-        input.value = ''
+        errorMessage.value = ''
+        uploadMessage.value = ''
     }
-}
 
-// Fjerner billedet fra modulet
-function removeImage() {
-    emit('update:modelValue', '')
-    errorMessage.value = ''
-}</script>
+    // Fjerner billedet fra indholdsmodulet
+    function removeImage() {
+        if (isUploading.value) return
+
+        emit('update:modelValue', '')
+
+        errorMessage.value = ''
+        uploadMessage.value = ''
+    }
+</script>
 
 <template>
     <div class="image-picker">
 
-        <label class="upload-label">
-            Upload billede
+        <!-- Upload nyt billede -->
+        <div class="upload-section">
+            <label class="upload-label">
+                Upload nyt billede
 
-            <input type="file"
-                   accept="image/jpeg,image/png,image/webp"
-                   :disabled="isUploading"
-                   @change="selectImage" />
-        </label>
+                <input type="file"
+                       accept="image/jpeg,image/png,image/webp"
+                       :disabled="isUploading"
+                       @change="selectImage" />
+            </label>
 
-        <p v-if="isUploading" role="status">
-            Uploader billede...
+            <p class="upload-hint">
+                JPG, PNG eller WebP. Maks. 20 MB.
+                Billedet optimeres automatisk.
+            </p>
+        </div>
+
+        <!-- Vælg et tidligere uploadet billede -->
+        <div class="library-section">
+            <AdminMediaLibrary @select="selectLibraryImage" />
+        </div>
+
+        <!-- Uploadstatus -->
+        <p v-if="uploadMessage"
+           class="upload-status"
+           role="status">
+            {{ uploadMessage }}
         </p>
 
+        <!-- Fejlbesked -->
         <MoleculesAlertMessage v-if="errorMessage"
                                variant="error">
             {{ errorMessage }}
         </MoleculesAlertMessage>
 
-        <!-- Viser det gemte billede -->
+        <!-- Viser det valgte billede -->
         <div v-if="modelValue" class="image-preview">
             <img :src="modelValue"
                  alt="Forhåndsvisning af valgt billede" />
@@ -127,6 +230,13 @@ function removeImage() {
         gap: var(--ui-space-md, 16px);
     }
 
+    .upload-section,
+    .library-section {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
     .upload-label {
         display: flex;
         flex-direction: column;
@@ -138,6 +248,17 @@ function removeImage() {
             width: 100%;
             font: inherit;
         }
+
+    .upload-hint {
+        margin: 0;
+        font-size: 13px;
+        color: var(--ui-muted, #666);
+    }
+
+    .upload-status {
+        margin: 0;
+        color: var(--ui-success, #16703c);
+    }
 
     .image-preview {
         display: flex;
