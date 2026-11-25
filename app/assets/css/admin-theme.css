@@ -1,0 +1,147 @@
+/* HUSET CMS – kun administrationen. Ingen ændringer i den offentlige webshop. */
+.admin-layout {
+  --huset-bg: #F6F4EF;
+  --huset-surface: #FFFFFF;
+  --huset-soft: #EEECE6;
+  --huset-text: #191919;
+  --huset-muted: #72706A;
+  --huset-border: #DEDBD3;
+  --huset-dark: #242321;
+  --huset-success: #1D6B45;
+  --huset-success-bg: #E5F2EB;
+  --huset-danger: #9B3D35;
+  --huset-danger-bg: #F6E7E4;
+  --huset-warning: #8A6418;
+  --huset-warning-bg: #F4ECD8;
+  --huset-radius-control: 14px;
+  --huset-radius-card: 20px;
+  --huset-shadow: 0 3px 12px rgba(25,25,25,.045);
+  /* Kompatibilitet med eksisterende Atomic Design-komponenter */
+  --ui-text: var(--huset-text);
+  --ui-muted: var(--huset-muted);
+  --ui-surface: var(--huset-surface);
+  --ui-border: var(--huset-border);
+  --ui-danger: var(--huset-danger);
+  --ui-success: var(--huset-success);
+  --ui-focus: var(--huset-dark);
+  --ui-radius-sm: var(--huset-radius-control);
+  --ui-radius-md: 18px;
+  --ui-radius-lg: var(--huset-radius-card);
+  --color-primary: var(--huset-dark);
+  --color-light: var(--huset-bg);
+  --color-text: var(--huset-text);
+  min-height: 100vh;
+  background: var(--huset-bg);
+  color: var(--huset-text);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.admin-layout *, .admin-layout *::before, .admin-layout *::after { box-sizing: border-box; }
+.admin-layout :where(button, input, select, textarea) { font: inherit; }
+.admin-layout :where(h1, h2, h3) { color: var(--huset-text); letter-spacing: -.025em; }
+.admin-layout :where(h1) { font-weight: 850; }
+.admin-layout :where(p) { line-height: 1.55; }
+
+/* Navigation og topbar */
+.admin-layout .admin-header {
+  position: sticky; top: 0; z-index: 50;
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  gap: 12px; padding: 14px clamp(14px, 3vw, 28px);
+  background: rgba(246,244,239,.96); border-bottom: 1px solid var(--huset-border);
+  backdrop-filter: blur(12px); color: var(--huset-text);
+}
+.admin-layout .admin-brand { color: var(--huset-text); text-decoration: none; font-size: 16px; font-weight: 900; letter-spacing: -.02em; }
+.admin-layout .admin-brand__accent { color: #D52625; }
+.admin-layout .admin-navigation { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+.admin-layout .admin-navigation > a {
+  min-height: 40px; display: inline-flex; align-items: center; padding: 0 14px;
+  text-decoration: none; border-radius: 12px; color: var(--huset-muted); font-weight: 750;
+  background: transparent; transition: background .15s ease, color .15s ease;
+}
+.admin-layout .admin-navigation > a:hover, .admin-layout .admin-navigation > a.router-link-active,
+.admin-layout .admin-navigation > a.router-link-exact-active {
+  background: var(--huset-soft); color: var(--huset-text); text-decoration: none;
+}
+.admin-layout .admin-content { width: 100%; margin: 0 auto; padding: clamp(14px, 2vw, 28px); }
+
+/* Eksisterende Atom-knapper. Navne og props forbliver uændrede. */
+.admin-layout .base-button {
+  min-height: 44px; border-radius: var(--huset-radius-control);
+  padding: 10px 16px; font-weight: 750; box-shadow: none;
+  transition: background .16s ease, border-color .16s ease, opacity .16s ease;
+}
+.admin-layout .base-button--primary { color: white; background: var(--huset-dark); border-color: var(--huset-dark); }
+.admin-layout .base-button--secondary { color: var(--huset-text); background: white; border-color: var(--huset-border); }
+.admin-layout .base-button--danger { color: white; background: var(--huset-danger); border-color: var(--huset-danger); }
+.admin-layout .base-button:not(:disabled):hover { opacity: .86; }
+.admin-layout .base-button:focus-visible, .admin-layout :where(button, a, input, select, textarea):focus-visible {
+  outline: 2px solid var(--huset-dark); outline-offset: 2px;
+}
+.admin-layout .base-button:disabled { opacity: .5; }
+
+/* Felter og labels */
+.admin-layout :where(.base-input, .base-select, .base-textarea) {
+  width: 100%; background: white; border: 1px solid var(--huset-border);
+  border-radius: var(--huset-radius-control); color: var(--huset-text); min-height: 44px;
+  padding: 11px 13px; box-shadow: none;
+}
+.admin-layout .base-textarea { min-height: 112px; }
+.admin-layout :where(.base-input, .base-select, .base-textarea):focus-visible {
+  border-color: var(--huset-dark); outline: none; box-shadow: 0 0 0 3px rgba(36,35,33,.085);
+}
+.admin-layout .base-checkbox { accent-color: var(--huset-dark); }
+.admin-layout :where(.base-label, .form-field > label) { color: var(--huset-muted); font-size: 12px; font-weight: 800; letter-spacing: .025em; }
+.admin-layout :where(.field-hint, .field-error) { font-size: 12px; }
+
+/* Statusmeddelelser */
+.admin-layout .alert-message { border-radius: 14px; padding: 13px 16px; font-weight: 650; border: 1px solid transparent; }
+.admin-layout .alert-message--success { background: var(--huset-success-bg); color: var(--huset-success); border-color: #CFE6D8; }
+.admin-layout .alert-message--error { background: var(--huset-danger-bg); color: var(--huset-danger); border-color: #EBD1CC; }
+.admin-layout .alert-message--info { background: var(--huset-soft); color: var(--huset-muted); border-color: var(--huset-border); }
+.admin-layout .unsaved-message { background: var(--huset-warning-bg); color: var(--huset-warning); border: 1px solid #E8DBB7; border-radius: 14px; }
+.admin-layout .page-status { display: inline-flex; align-items: center; gap: 5px; padding: 7px 12px; border-radius: 999px; background: var(--huset-soft); color: var(--huset-muted); font-size: 12px; }
+
+/* Eksisterende sider: cards og moduler */
+.admin-layout :where(.page-settings, .dashboard-card, .section-item, .preview-container, .login-card, .create-page-form) {
+  background: var(--huset-surface); border: 1px solid var(--huset-border);
+  border-radius: var(--huset-radius-card); box-shadow: var(--huset-shadow);
+}
+.admin-layout .page-settings { padding: clamp(16px, 2vw, 24px); }
+.admin-layout .section-item { overflow: hidden; border-radius: 17px; }
+.admin-layout .section-item--selected { border-color: var(--huset-dark); box-shadow: 0 0 0 1px var(--huset-dark); }
+.admin-layout .section-header { background: white; }
+.admin-layout .section-toggle { color: var(--huset-text); border-radius: 10px; }
+.admin-layout .section-toggle:hover { background: var(--huset-bg); }
+.admin-layout .section-content { border-top: 1px solid var(--huset-border); }
+.admin-layout .section-chevron, .admin-layout .section-index, .admin-layout .section-label small { color: var(--huset-muted); }
+.admin-layout .preview-container { overflow: hidden; }
+.admin-layout .preview-heading span, .admin-layout .save-hint { color: var(--huset-muted); }
+.admin-layout .empty-message, .admin-layout .empty-preview { color: var(--huset-muted); }
+
+/* Vælgermenu, små ikonknapper, galleri og drag-håndtag */
+.admin-layout :where(.section-options button, .section-selector button, .section-actions button, .section-actions .base-icon-button) {
+  border-color: var(--huset-border); border-radius: 12px;
+}
+.admin-layout .drag-handle { background: var(--huset-dark); border-radius: 12px; }
+.admin-layout .device-buttons { background: var(--huset-soft); border-radius: 14px; }
+.admin-layout .device-buttons button.active { background: var(--huset-dark); color: #fff; }
+.admin-layout .image-toolbar { background: var(--huset-bg); border-color: var(--huset-border); }
+.admin-layout .preview-stage { background: var(--huset-soft); }
+.admin-layout .image-hint { background: var(--huset-soft); color: var(--huset-muted); }
+
+/* Eksisterende lister og linkknapper */
+.admin-layout .dashboard-link, .admin-layout :where(.create-button, .new-page-button) {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 44px; padding: 10px 16px; border-radius: 14px; text-decoration: none; font-weight: 750;
+}
+.admin-layout .dashboard-link--primary { background: var(--huset-dark); color: #fff; }
+.admin-layout .dashboard-link--secondary { background: white; color: var(--huset-text); border: 1px solid var(--huset-border); }
+.admin-layout :where(.dashboard-card p, .dashboard-header p) { color: var(--huset-muted); }
+
+@media (max-width: 720px) {
+  .admin-layout .admin-header { padding: 12px; }
+  .admin-layout .admin-content { padding: 12px; }
+  .admin-layout .admin-navigation > a { padding: 0 10px; min-height: 42px; }
+  .admin-layout :where(.base-button, .base-input, .base-select) { min-height: 48px; }
+  .admin-layout .page-settings { padding: 16px; }
+}
