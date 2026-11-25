@@ -30,6 +30,11 @@
             type: 'contact',
             label: 'Kontaktoplysninger',
             description: 'Adresse, telefon og e-mail'
+        },
+        {
+            type: 'gallery',
+            label: 'Billedgalleri',
+            description: 'Flere billeder og forskellige layouts'
         }
     ]
 

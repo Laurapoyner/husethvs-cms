@@ -1,9 +1,9 @@
 ﻿
 <script setup>
+    import { ref, computed } from 'vue'
     import Draggable from 'vuedraggable'
 
-    // Moduler fra sideeditoren
-    defineProps({
+    const props = defineProps({
         sections: {
             type: Array,
             default: () => []
@@ -14,112 +14,452 @@
         }
     })
 
-    // Sender valg og ændret rækkefølge til editoren
     const emit = defineEmits([
         'select',
         'update:sections',
         'reorder'
     ])
 
-    // Opdaterer rækkefølgen i den overordnede komponent
+    const device = ref('desktop')
+
+    const defaultPosition = () => ({
+        x: 50,
+        y: 50,
+        zoom: 100
+    })
+
+    const selectedSection = computed(() =>
+        props.sections.find(
+            section => section.id === props.selectedId
+        )
+    )
+
+    const selectedImageSection = computed(() => {
+        const section = selectedSection.value
+
+        if (
+            section?.type !== 'hero' &&
+            section?.type !== 'imageText'
+        ) {
+            return null
+        }
+
+        return section.image ? section : null
+    })
+
+    const currentSettings = computed(() => {
+        const settings = selectedImageSection.value?.imageSettings
+
+        const desktop = {
+            ...defaultPosition(),
+            ...(settings?.desktop ?? {})
+        }
+
+        if (device.value === 'mobile' && settings?.mobile) {
+            return {
+                ...desktop,
+                ...settings.mobile
+            }
+        }
+
+        return desktop
+    })
+
+    const mobileIsCustom = computed(() =>
+        selectedImageSection.value?.imageSettings?.mobile != null
+    )
+
     function updateSections(newSections) {
         emit('update:sections', newSections)
+    }
+
+    // Alle billedændringer opdaterer den fælles modulliste
+    function updateImageSettings(id, settings) {
+        emit(
+            'update:sections',
+            props.sections.map(section =>
+                section.id === id
+                    ? { ...section, imageSettings: settings }
+                    : section
+            )
+        )
+    }
+
+    function updatePosition(changes) {
+        const section = selectedImageSection.value
+        if (!section) return
+
+        if (device.value === 'mobile' && !mobileIsCustom.value) {
+            return
+        }
+
+        const desktop = {
+            ...defaultPosition(),
+            ...(section.imageSettings?.desktop ?? {})
+        }
+
+        const updated = {
+            ...currentSettings.value,
+            ...changes
+        }
+
+        updateImageSettings(section.id, {
+            desktop: device.value === 'desktop'
+                ? updated
+                : desktop,
+            mobile: device.value === 'mobile'
+                ? updated
+                : section.imageSettings?.mobile ?? null
+        })
+    }
+
+    function enableMobile() {
+        const section = selectedImageSection.value
+        if (!section) return
+
+        updateImageSettings(section.id, {
+            desktop: {
+                ...defaultPosition(),
+                ...(section.imageSettings?.desktop ?? {})
+            },
+            mobile: { ...currentSettings.value }
+        })
+    }
+
+    function inheritDesktop() {
+        const section = selectedImageSection.value
+        if (!section) return
+
+        updateImageSettings(section.id, {
+            desktop: {
+                ...defaultPosition(),
+                ...(section.imageSettings?.desktop ?? {})
+            },
+            mobile: null
+        })
+    }
+
+    function resetPosition() {
+        updatePosition(defaultPosition())
     }
 </script>
 
 <template>
-    <ClientOnly>
-        <Draggable :model-value="sections"
-                   item-key="id"
-                   tag="div"
-                   class="page-preview"
-                   handle=".drag-handle"
-                   ghost-class="drag-ghost"
-                   chosen-class="drag-chosen"
-                   :animation="200"
-                   :force-fallback="true"
-                   :touch-start-threshold="5"
-                   @update:model-value="updateSections"
-                   @change="emit('reorder')">
-            <template #item="{ element: section, index }">
-                <div class="preview-section"
-                     :class="{
-                        'preview-section--selected':
-                            selectedId === section.id
-                    }">
-                    <!-- Flyt modulet med mus eller touch -->
-                    <button type="button"
-                            class="drag-handle"
-                            :aria-label="`Træk modul ${index + 1} for at flytte det`"
-                            title="Træk for at flytte modulet"
-                            @click.stop>
-                        <span aria-hidden="true">⠿</span>
-                    </button>
+    <div class="preview-editor">
+        <div class="preview-toolbar">
+            <div class="device-buttons">
+                <button type="button"
+                        :class="{ active: device === 'desktop' }"
+                        :aria-pressed="device === 'desktop'"
+                        @click="device = 'desktop'">
+                    Computer
+                </button>
 
-                    <!-- Klik for at redigere modulet -->
-                    <div class="preview-content"
-                         role="button"
-                         tabindex="0"
-                         :aria-label="`Rediger modul ${index + 1}: ${section.title || section.type}`"
-                         :aria-pressed="selectedId === section.id"
-                         @click="emit('select', section.id)"
-                         @keydown.enter.prevent="emit('select', section.id)"
-                         @keydown.space.prevent="emit('select', section.id)">
-                        <SectionRenderer :sections="[section]" />
-                    </div>
-                </div>
-            </template>
-        </Draggable>
-
-        <!-- Preview under server-rendering -->
-        <template #fallback>
-            <div class="page-preview">
-                <SectionRenderer :sections="sections" />
+                <button type="button"
+                        :class="{ active: device === 'mobile' }"
+                        :aria-pressed="device === 'mobile'"
+                        @click="device = 'mobile'">
+                    Mobil
+                </button>
             </div>
-        </template>
-    </ClientOnly>
+
+            <span class="toolbar-hint">
+                Klik på et modul for at redigere det
+            </span>
+        </div>
+
+        <!-- Kun synlig når et billedmodul er valgt -->
+        <div v-if="selectedImageSection"
+             class="image-toolbar">
+            <div class="toolbar-top">
+                <strong>Billedplacering</strong>
+
+                <button v-if="device === 'mobile' && !mobileIsCustom"
+                        type="button"
+                        class="small-button"
+                        @click="enableMobile">
+                    Tilpas til mobil
+                </button>
+
+                <button v-else-if="device === 'mobile'"
+                        type="button"
+                        class="small-button"
+                        @click="inheritDesktop">
+                    Brug computerens placering
+                </button>
+            </div>
+
+            <div class="zoom-row">
+                <label for="preview-image-zoom">
+                    Zoom: {{ currentSettings.zoom }}%
+                </label>
+
+                <input id="preview-image-zoom"
+                       type="range"
+                       min="100"
+                       max="200"
+                       step="5"
+                       :value="currentSettings.zoom"
+                       :disabled="
+                        device === 'mobile' && !mobileIsCustom
+                    "
+                       @input="
+                        updatePosition({
+                            zoom: Number($event.target.value)
+                        })
+                    " />
+
+                <button type="button"
+                        class="small-button"
+                        :disabled="
+                        device === 'mobile' && !mobileIsCustom
+                    "
+                        @click="resetPosition">
+                    Nulstil
+                </button>
+            </div>
+
+            <p v-if="device === 'mobile' && !mobileIsCustom"
+               class="toolbar-help">
+                Mobil arver computerens beskæring.
+                Klik på Tilpas til mobil for at ændre den.
+            </p>
+
+            <p v-else class="toolbar-help">
+                Træk i billedet for at flytte det vandret eller lodret.
+                Zoom ind, hvis der ikke er plads til at flytte det.
+            </p>
+        </div>
+
+        <div class="preview-stage">
+            <ClientOnly>
+                <Draggable :model-value="sections"
+                           item-key="id"
+                           tag="div"
+                           class="page-preview"
+                           :class="{
+                        'page-preview--mobile': device === 'mobile'
+                    }"
+                           handle=".drag-handle"
+                           ghost-class="drag-ghost"
+                           chosen-class="drag-chosen"
+                           :animation="200"
+                           :force-fallback="true"
+                           :touch-start-threshold="5"
+                           @update:model-value="updateSections"
+                           @change="emit('reorder')">
+                    <template #item="{ element: section, index }">
+                        <div class="preview-section"
+                             :class="{
+                                'preview-section--selected':
+                                    selectedId === section.id
+                            }">
+                            <button type="button"
+                                    class="drag-handle"
+                                    :aria-label="
+                                    `Træk modul ${index + 1}`
+                                "
+                                    title="Træk for at flytte modulet"
+                                    @click.stop>
+                                <span aria-hidden="true">⠿</span>
+                            </button>
+
+                            <div class="preview-content"
+                                 tabindex="0"
+                                 :aria-label="
+                                    `Vælg modul ${index + 1}`
+                                "
+                                 @click="emit('select', section.id)"
+                                 @keydown.enter.prevent="
+                                    emit('select', section.id)
+                                "
+                                 @keydown.space.prevent="
+                                    emit('select', section.id)
+                                ">
+                                <SectionRenderer :sections="[section]"
+                                                 :editable="true"
+                                                 :device="device"
+                                                 @select="
+                                        emit('select', $event)
+                                    "
+                                                 @update:image-settings="
+                                        updateImageSettings
+                                    " />
+                            </div>
+                        </div>
+                    </template>
+                </Draggable>
+
+                <template #fallback>
+                    <SectionRenderer :sections="sections" />
+                </template>
+            </ClientOnly>
+        </div>
+    </div>
 </template>
 
 <style scoped>
+    .preview-editor {
+        width: 100%;
+    }
+
+    .preview-toolbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+        padding: 12px;
+        border-bottom: 1px solid #e5e7eb;
+        background: #fafafa;
+    }
+
+    .device-buttons {
+        display: flex;
+        gap: 4px;
+        padding: 4px;
+        border-radius: 8px;
+        background: #eceef1;
+    }
+
+        .device-buttons button {
+            padding: 7px 12px;
+            border: 0;
+            border-radius: 6px;
+            background: transparent;
+            font: inherit;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+            .device-buttons button.active {
+                background: #fff;
+                box-shadow: 0 1px 4px rgba(0, 0, 0, .12);
+                font-weight: 600;
+            }
+
+    .toolbar-hint {
+        font-size: 12px;
+        color: #666;
+    }
+
+    .image-toolbar {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding: 12px 16px;
+        background: #f4f7fb;
+        border-bottom: 1px solid #dfe5ed;
+    }
+
+    .toolbar-top,
+    .zoom-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    .toolbar-top {
+        justify-content: space-between;
+    }
+
+        .toolbar-top strong {
+            font-size: 13px;
+        }
+
+    .zoom-row label {
+        min-width: 85px;
+        font-size: 12px;
+    }
+
+    .zoom-row input {
+        flex: 1;
+        min-width: 110px;
+        accent-color: #303030;
+    }
+
+    .small-button {
+        padding: 6px 10px;
+        border: 1px solid #d5dbe3;
+        border-radius: 6px;
+        background: #fff;
+        font: inherit;
+        font-size: 12px;
+        cursor: pointer;
+    }
+
+        .small-button:hover:not(:disabled) {
+            background: #e9edf2;
+        }
+
+        .small-button:disabled {
+            opacity: .5;
+            cursor: not-allowed;
+        }
+
+    .toolbar-help {
+        margin: 0;
+        font-size: 12px;
+        color: #667085;
+    }
+
+    .preview-stage {
+        padding: 12px;
+        background: #e9ecef;
+        overflow-x: auto;
+    }
+
+    .page-preview {
+        width: 100%;
+        min-width: 0;
+        margin: 0 auto;
+        background: white;
+        box-shadow: 0 2px 12px rgba(0, 0, 0, .06);
+    }
+
+    .page-preview--mobile {
+        width: 375px;
+        max-width: 100%;
+    }
+
     .preview-section {
         position: relative;
         outline: 2px solid transparent;
         outline-offset: -2px;
-        transition: outline-color 0.15s ease;
     }
 
-    .preview-content {
-        cursor: pointer;
-        outline: none;
-    }
-
-    .preview-section:hover,
-    .preview-section:focus-within {
-        outline-color: var(--color-primary, #222);
-    }
+        .preview-section:hover,
+        .preview-section:focus-within {
+            outline-color: #444;
+        }
 
     .preview-section--selected {
-        outline: 3px solid var(--color-primary, #222);
+        outline: 3px solid #2563eb;
         outline-offset: -3px;
     }
 
-    /* Håndtaget til drag-and-drop */
+    .preview-content {
+        outline: none;
+    }
+
+    /* Flytter hele modulet, ikke billedet */
     .drag-handle {
         position: absolute;
-        z-index: 10;
+        z-index: 20;
         top: 12px;
         right: 12px;
         display: flex;
         align-items: center;
         justify-content: center;
-        width: 42px;
-        height: 42px;
+        width: 38px;
+        height: 38px;
         padding: 0;
         background: #222;
         color: white;
         border: 1px solid white;
         border-radius: 8px;
-        font-size: 26px;
+        font-size: 24px;
         cursor: grab;
         touch-action: none;
         user-select: none;
@@ -129,14 +469,15 @@
             cursor: grabbing;
         }
 
-        .drag-handle:focus-visible {
-            outline: 3px solid #888;
+        .drag-handle:focus-visible,
+        .small-button:focus-visible,
+        .device-buttons button:focus-visible {
+            outline: 2px solid #2563eb;
             outline-offset: 2px;
         }
 
-    /* Det modul, der trækkes */
     .drag-ghost {
-        opacity: 0.35;
+        opacity: .35;
         background: #e8e8e8;
     }
 
@@ -145,6 +486,10 @@
     }
 
     @media (max-width: 600px) {
+        .preview-stage {
+            padding: 8px;
+        }
+
         .drag-handle {
             top: 8px;
             right: 8px;

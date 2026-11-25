@@ -1,6 +1,5 @@
 
 <script setup>
-    // Indholdet modtages fra den overordnede side
     defineProps({
         title: {
             type: String,
@@ -17,16 +16,46 @@
         imagePosition: {
             type: String,
             default: 'left',
-            validator: (value) => ['left', 'right'].includes(value)
+            validator: value => ['left', 'right'].includes(value)
+        },
+        imageSettings: {
+            type: Object,
+            default: () => ({})
+        },
+        editable: {
+            type: Boolean,
+            default: false
+        },
+        device: {
+            type: String,
+            default: 'auto'
         }
+    })
 
-    })</script>
+    const emit = defineEmits([
+        'update:imageSettings',
+        'select'
+    ])
+</script>
 
 <template>
     <section class="image-text"
-             :class="{ 'image-right': imagePosition === 'right' }">
+             :class="{
+            'image-right': imagePosition === 'right',
+            'image-text--mobile': device === 'mobile',
+            'image-text--desktop': device === 'desktop'
+        }">
         <div class="image-container">
-            <img v-if="image" :src="image" :alt="title" />
+            <PositionedImage v-if="image"
+                             :src="image"
+                             :alt="title"
+                             :model-value="imageSettings"
+                             :device="device"
+                             :editable="editable"
+                             @update:model-value="
+                    emit('update:imageSettings', $event)
+                "
+                             @select="emit('select')" />
         </div>
 
         <div class="text-container">
@@ -36,35 +65,65 @@
     </section>
 </template>
 
-
 <style scoped>
     .image-text {
         display: grid;
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
         align-items: center;
-        gap: var(--spacing-large);
-        padding: var(--spacing-large);
+        gap: var(--spacing-large, 32px);
+        padding: var(--spacing-large, 32px);
     }
 
-    .image-container img {
+    .image-container {
+        position: relative;
         width: 100%;
-        height: auto;
-        display: block;
+        aspect-ratio: 4 / 3;
+        overflow: hidden;
+        background: #eee;
     }
 
-    /* Billedet flyttes til højre på større skærme */
-    @media (min-width: 769px) {
-        .image-right .image-container {
-            order: 2;
+    .text-container {
+        min-width: 0;
+    }
+
+        .text-container h2 {
+            margin-top: 0;
         }
+
+        .text-container p {
+            white-space: pre-line;
+        }
+
+    .image-right .image-container {
+        order: 2;
     }
 
-    /* På mobil placeres indholdet under hinanden */
+    .image-text--mobile {
+        grid-template-columns: 1fr;
+        gap: 20px;
+        padding: 24px 16px;
+    }
+
+        .image-text--mobile .image-container {
+            order: 0;
+            aspect-ratio: 4 / 5;
+        }
+
+    .image-text--desktop {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
     @media (max-width: 768px) {
-        .image-text {
+        .image-text:not(.image-text--desktop) {
             grid-template-columns: 1fr;
+            gap: 20px;
+            padding: 24px 16px;
         }
+
+            .image-text:not(.image-text--desktop)
+            .image-container {
+                order: 0;
+                aspect-ratio: 4 / 5;
+            }
     }
 </style>
-
-

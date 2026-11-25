@@ -1,53 +1,102 @@
+Ôªø
+<script setup>
+    import { ref, watch } from 'vue'
 
-<script setup>import { ref } from 'vue'
+    const props = defineProps({
+        multiple: {
+            type: Boolean,
+            default: false
+        },
+        maxSelection: {
+            type: Number,
+            default: 30
+        }
+    })
 
-// Sender det valgte billedes URL til editoren
-const emit = defineEmits(['select'])
+    const emit = defineEmits(['select'])
 
-// Holder styr pÂ, om biblioteket er Âbent
-const isOpen = ref(false)
+    const isOpen = ref(false)
+    const selectedIds = ref([])
 
-// Henter billedernes metadata fra MongoDB
-const {
-    data: images,
-    status,
-    error,
-    refresh
-} = await useFetch('/api/admin/images', {
-    server: false,
-    immediate: false,
-    default: () => []
-})
+    const {
+        data: images,
+        status,
+        error,
+        refresh
+    } = await useFetch('/api/admin/images', {
+        server: false,
+        immediate: false,
+        default: () => []
+    })
 
-// ≈bner eller lukker mediebiblioteket
-async function toggleLibrary() {
-    isOpen.value = !isOpen.value
+    watch(isOpen, open => {
+        if (!open) selectedIds.value = []
+    })
 
-    // Henter nye billeder, nÂr biblioteket Âbnes
-    if (isOpen.value) {
-        await refresh()
+    async function toggleLibrary() {
+        isOpen.value = !isOpen.value
+
+        if (isOpen.value) {
+            await refresh()
+        }
     }
-}
 
-// VÊlger et billede
-function selectImage(image) {
-    emit('select', image.url)
+    function selectImage(image) {
+        if (!props.multiple) {
+            // Bevarer den eksisterende billedv√¶lgers funktion
+            emit('select', image.url)
+            isOpen.value = false
+            return
+        }
 
-    // Lukker biblioteket efter valget
-    isOpen.value = false
-}</script>
+        const isSelected = selectedIds.value.includes(image.id)
+
+        if (isSelected) {
+            selectedIds.value = selectedIds.value.filter(
+                id => id !== image.id
+            )
+            return
+        }
+
+        if (selectedIds.value.length >= props.maxSelection) {
+            return
+        }
+
+        selectedIds.value.push(image.id)
+    }
+
+    function confirmSelection() {
+        const selectedImages = images.value
+            .filter(image => selectedIds.value.includes(image.id))
+            .map(image => ({
+                url: image.url,
+                alt: ''
+            }))
+
+        emit('select', selectedImages)
+        isOpen.value = false
+    }
+</script>
 
 <template>
     <div class="media-library">
-
         <AtomsBaseButton variant="secondary"
                          @click="toggleLibrary">
-            {{ isOpen ? 'Luk mediebibliotek' : 'VÊlg fra mediebibliotek' }}
+            {{
+                isOpen
+                    ? 'Luk mediebibliotek'
+                    : 'V√¶lg fra mediebibliotek'
+            }}
         </AtomsBaseButton>
 
         <div v-if="isOpen" class="library-content">
             <div class="library-header">
-                <h3>Mediebibliotek</h3>
+                <div>
+                    <h3>Mediebibliotek</h3>
+                    <p v-if="multiple">
+                        V√¶lg de billeder, du vil tilf√∏je.
+                    </p>
+                </div>
 
                 <AtomsBaseButton variant="secondary"
                                  :disabled="status === 'pending'"
@@ -69,14 +118,21 @@ function selectImage(image) {
                 Der er endnu ikke uploadet billeder.
             </p>
 
-            <!-- Viser billederne i et grid -->
             <div v-else class="image-grid">
-
                 <button v-for="image in images"
                         :key="image.id"
                         type="button"
                         class="image-card"
+                        :class="{
+                        'image-card--selected':
+                            selectedIds.includes(image.id)
+                    }"
                         :title="image.filename"
+                        :aria-pressed="
+                        multiple
+                            ? selectedIds.includes(image.id)
+                            : undefined
+                    "
                         @click="selectImage(image)">
                     <img :src="image.url"
                          :alt="image.filename"
@@ -85,11 +141,29 @@ function selectImage(image) {
                     <span class="image-name">
                         {{ image.filename }}
                     </span>
-                </button>
 
+                    <span v-if="
+                            multiple &&
+                            selectedIds.includes(image.id)
+                        "
+                          class="selected-indicator">
+                        ‚úì
+                    </span>
+                </button>
+            </div>
+
+            <div v-if="multiple" class="library-footer">
+                <span>
+                    {{ selectedIds.length }} valgt
+                </span>
+
+                <AtomsBaseButton variant="primary"
+                                 :disabled="selectedIds.length === 0"
+                                 @click="confirmSelection">
+                    Tilf√∏j {{ selectedIds.length }} billeder
+                </AtomsBaseButton>
             </div>
         </div>
-
     </div>
 </template>
 
@@ -97,11 +171,13 @@ function selectImage(image) {
     .media-library {
         display: flex;
         flex-direction: column;
-        gap: var(--ui-space-md, 16px);
+        gap: 12px;
+        width: 100%;
+        min-width: 0;
     }
 
     .library-content {
-        padding: 16px;
+        padding: 12px;
         background: var(--ui-surface, white);
         border: 1px solid var(--ui-border, #ddd);
         border-radius: var(--ui-radius-md, 8px);
@@ -110,54 +186,100 @@ function selectImage(image) {
     .library-header {
         display: flex;
         justify-content: space-between;
-        align-items: center;
+        align-items: flex-start;
         gap: 12px;
-        margin-bottom: 20px;
+        margin-bottom: 16px;
     }
 
         .library-header h3 {
             margin: 0;
+            font-size: 14px;
+        }
+
+        .library-header p {
+            margin: 4px 0 0;
+            font-size: 12px;
+            color: var(--ui-muted, #666);
         }
 
     .image-grid {
         display: grid;
-        grid-template-columns: repeat( auto-fill, minmax(110px, 1fr) );
-        gap: 12px;
+        grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+        gap: 8px;
     }
 
     .image-card {
+        position: relative;
         display: flex;
         flex-direction: column;
-        gap: 8px;
+        gap: 5px;
         min-width: 0;
-        padding: 8px;
+        padding: 6px;
         background: white;
-        border: 1px solid var(--ui-border, #ddd);
-        border-radius: var(--ui-radius-md, 8px);
-        cursor: pointer;
+        border: 2px solid #e5e7eb;
+        border-radius: 7px;
         text-align: left;
+        cursor: pointer;
     }
 
-        .image-card:hover,
-        .image-card:focus-visible {
-            border-color: var(--color-primary, #222);
-            outline: 2px solid var(--color-primary, #222);
-            outline-offset: 1px;
+        .image-card:hover {
+            background: #f8fafc;
+            border-color: #9ca3af;
         }
 
-        .image-card img {
-            width: 100%;
-            height: 100px;
-            object-fit: contain;
-        }
+    .image-card--selected {
+        border-color: #2563eb;
+        background: #eff6ff;
+    }
+
+    .image-card:focus-visible {
+        outline: 2px solid #2563eb;
+        outline-offset: 2px;
+    }
+
+    .image-card img {
+        width: 100%;
+        height: 85px;
+        object-fit: contain;
+    }
 
     .image-name {
-        display: block;
         width: 100%;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-        font-size: 12px;
-        color: var(--ui-muted, #666);
+        font-size: 11px;
+        color: #666;
     }
+
+    .selected-indicator {
+        position: absolute;
+        top: 4px;
+        right: 4px;
+        display: grid;
+        place-items: center;
+        width: 23px;
+        height: 23px;
+        border-radius: 50%;
+        background: #2563eb;
+        color: white;
+        font-size: 14px;
+        font-weight: bold;
+    }
+
+    .library-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-top: 16px;
+        padding-top: 12px;
+        border-top: 1px solid #e5e7eb;
+    }
+
+        .library-footer span {
+            font-size: 12px;
+            color: #555;
+        }
 </style>

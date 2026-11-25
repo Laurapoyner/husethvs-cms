@@ -25,30 +25,18 @@
     const errorMessage = ref('')
     const successMessage = ref('')
 
-    const imagePositions = [
-        { value: 'left', label: 'Venstre' },
-        { value: 'right', label: 'Højre' }
-    ]
-
-    // Standardåbningstider
     function createDefaultHours() {
         return [
-            'Mandag',
-            'Tirsdag',
-            'Onsdag',
-            'Torsdag',
-            'Fredag',
-            'Lørdag',
-            'Søndag'
+            'Mandag', 'Tirsdag', 'Onsdag',
+            'Torsdag', 'Fredag', 'Lørdag', 'Søndag'
         ].map(name => ({
             name,
-            closed: name === 'Søndag',
             open: '10:00',
-            close: '17:00'
+            close: '17:00',
+            closed: name === 'Søndag'
         }))
     }
 
-    // Standardkontaktoplysninger
     function createDefaultContact() {
         return {
             storeName: '',
@@ -60,40 +48,100 @@
         }
     }
 
-    // Klargør sidens data
+    function createImageSettings() {
+        return {
+            desktop: { x: 50, y: 50, zoom: 100 },
+            mobile: null
+        }
+    }
+
+    function normalizeImageSettings(settings) {
+        const defaults = createImageSettings()
+
+        return {
+            desktop: {
+                ...defaults.desktop,
+                ...(settings?.desktop ?? {})
+            },
+            mobile: settings?.mobile
+                ? {
+                    ...defaults.desktop,
+                    ...settings.mobile
+                }
+                : null
+        }
+    }
+
+    function normalizeGalleryImages(images) {
+        if (!Array.isArray(images)) return []
+
+        return images.map(image =>
+            typeof image === 'string'
+                ? {
+                    id: crypto.randomUUID(),
+                    url: image,
+                    alt: ''
+                }
+                : {
+                    id: image.id || crypto.randomUUID(),
+                    url: image.url ?? '',
+                    alt: image.alt ?? ''
+                }
+        )
+    }
+
+    function normalizeSection(section) {
+        const normalized = {
+            ...section,
+            title: section.title ?? '',
+            text: section.text ?? '',
+            image: section.image ?? '',
+            imagePosition: section.imagePosition ?? 'left'
+        }
+
+        if (
+            section.type === 'hero' ||
+            section.type === 'imageText'
+        ) {
+            normalized.imageSettings = normalizeImageSettings(
+                section.imageSettings
+            )
+        }
+
+        if (section.type === 'openingHours') {
+            normalized.hours = section.hours ?? createDefaultHours()
+        }
+
+        if (section.type === 'contact') {
+            normalized.contact = {
+                ...createDefaultContact(),
+                ...(section.contact ?? {})
+            }
+        }
+
+        if (section.type === 'gallery') {
+            normalized.images = normalizeGalleryImages(section.images)
+            normalized.galleryLayout = section.galleryLayout ?? 'grid'
+            normalized.galleryColumns = section.galleryColumns ?? 3
+        }
+
+        return normalized
+    }
+
     watch(page, newPage => {
         if (!newPage) return
 
         title.value = newPage.title ?? ''
         slug.value = newPage.slug ?? ''
-        showInNavigation.value =
-            newPage.showInNavigation ?? false
+        showInNavigation.value = newPage.showInNavigation ?? false
 
-        sections.value = (newPage.sections ?? []).map(section => ({
-            ...section,
-            title: section.title ?? '',
-            text: section.text ?? '',
-            image: section.image ?? '',
-            imagePosition: section.imagePosition ?? 'left',
-
-            hours: section.hours ??
-                (section.type === 'openingHours'
-                    ? createDefaultHours()
-                    : undefined),
-
-            contact: {
-                ...createDefaultContact(),
-                ...(section.contact ?? {})
-            }
-        }))
+        sections.value = (newPage.sections ?? []).map(normalizeSection)
 
         expandedSections.value = []
         selectedSectionId.value = null
         hasUnsavedChanges.value = false
-
     }, { immediate: true })
 
-    // Registrér ændringer
     watch(
         [title, slug, showInNavigation, sections],
         () => {
@@ -109,8 +157,9 @@
 
     function toggleSection(id) {
         if (isSectionExpanded(id)) {
-            expandedSections.value =
-                expandedSections.value.filter(item => item !== id)
+            expandedSections.value = expandedSections.value.filter(
+                value => value !== id
+            )
         } else {
             expandedSections.value.push(id)
         }
@@ -118,7 +167,6 @@
         selectedSectionId.value = id
     }
 
-    // Vælg modul fra live preview
     function selectPreviewSection(id) {
         selectedSectionId.value = id
 
@@ -127,18 +175,15 @@
         }
 
         nextTick(() => {
-            const element = document.getElementById(
+            document.getElementById(
                 `editor-section-${id}`
-            )
-
-            element?.scrollIntoView({
+            )?.scrollIntoView({
                 behavior: 'smooth',
                 block: 'nearest'
             })
         })
     }
 
-    // Tilføj nyt modul
     function handleSectionSelect(type) {
         if (sections.value.length >= 50) {
             errorMessage.value =
@@ -146,45 +191,34 @@
             return
         }
 
-        const newSection = {
-            id: crypto.randomUUID(),
-            type,
-
-            title:
-                type === 'openingHours'
-                    ? 'Åbningstider'
-                    : type === 'contact'
-                        ? 'Kontakt os'
-                        : '',
-
-            text: '',
-            image: '',
-            imagePosition: 'left',
-
-            ...(type === 'openingHours'
-                ? { hours: createDefaultHours() }
-                : {}),
-
-            ...(type === 'contact'
-                ? { contact: createDefaultContact() }
-                : {})
+        const defaultTitles = {
+            openingHours: 'Åbningstider',
+            contact: 'Kontakt os',
+            gallery: 'Billedgalleri'
         }
 
-        sections.value.push(newSection)
-        expandedSections.value.push(newSection.id)
-        selectedSectionId.value = newSection.id
+        const section = normalizeSection({
+            id: crypto.randomUUID(),
+            type,
+            title: defaultTitles[type] ?? '',
+            text: '',
+            image: '',
+            imagePosition: 'left'
+        })
 
+        sections.value.push(section)
+        expandedSections.value.push(section.id)
+        selectedSectionId.value = section.id
         errorMessage.value = ''
     }
 
-    // Slet modul
     function removeSection(id) {
         sections.value = sections.value.filter(
             section => section.id !== id
         )
 
         expandedSections.value = expandedSections.value.filter(
-            sectionId => sectionId !== id
+            value => value !== id
         )
 
         if (selectedSectionId.value === id) {
@@ -192,43 +226,34 @@
         }
     }
 
-    // Flyt modul
     function moveSection(index, direction) {
-        const newIndex = index + direction
+        const target = index + direction
 
-        if (
-            newIndex < 0 ||
-            newIndex >= sections.value.length
-        ) {
-            return
-        }
+        if (target < 0 || target >= sections.value.length) return
 
-        const moved = sections.value[index]
-
+        const section = sections.value[index]
         sections.value.splice(index, 1)
-        sections.value.splice(newIndex, 0, moved)
+        sections.value.splice(target, 0, section)
     }
 
-    // Drag-and-drop
     function handleReorder() {
         hasUnsavedChanges.value = true
         successMessage.value = ''
     }
 
-    // Modultitler
     function getSectionLabel(type) {
         const labels = {
             hero: 'Hero',
-            imageText: 'Billede og tekst',
             text: 'Tekst',
+            imageText: 'Billede og tekst',
             openingHours: 'Åbningstider',
-            contact: 'Kontaktoplysninger'
+            contact: 'Kontaktoplysninger',
+            gallery: 'Billedgalleri'
         }
 
         return labels[type] ?? type
     }
 
-    // Gem siden
     async function savePage() {
         if (isSaving.value) return
 
@@ -251,18 +276,11 @@
             )
 
             hasUnsavedChanges.value = false
-            successMessage.value =
-                'Siden og indholdsmodulerne er gemt!'
-
-        } catch (error) {
-            const statusCode =
-                error.statusCode ?? error.response?.status
-
+            successMessage.value = 'Siden er gemt!'
+        } catch (err) {
             errorMessage.value =
-                statusCode === 409
-                    ? 'Denne URL bruges allerede af en anden side.'
-                    : 'Siden kunne ikke gemmes.'
-
+                err?.data?.statusMessage ||
+                'Siden kunne ikke gemmes.'
         } finally {
             isSaving.value = false
         }
@@ -271,14 +289,10 @@
 
 <template>
     <section class="edit-page">
-
-        <!-- SIDEHEADER -->
         <header class="page-header">
             <div>
                 <h1>Rediger side</h1>
-                <p>
-                    Rediger indhold og se ændringerne direkte.
-                </p>
+                <p>Rediger indhold og se ændringerne direkte.</p>
             </div>
 
             <AtomsBaseButton v-if="page"
@@ -289,7 +303,6 @@
             </AtomsBaseButton>
         </header>
 
-        <!-- LOADING / ERROR -->
         <p v-if="status === 'pending'">
             Henter siden...
         </p>
@@ -300,11 +313,8 @@
         </MoleculesAlertMessage>
 
         <template v-else-if="page">
-
-            <!-- BESKEDER -->
             <p v-if="hasUnsavedChanges"
-               class="unsaved-message"
-               role="status">
+               class="unsaved-message">
                 Du har ændringer, der ikke er gemt.
             </p>
 
@@ -318,7 +328,6 @@
                 {{ successMessage }}
             </MoleculesAlertMessage>
 
-            <!-- SIDEOPLYSNINGER -->
             <div class="page-settings">
                 <h2>Sideoplysninger</h2>
 
@@ -350,27 +359,21 @@
                 </label>
 
                 <p class="page-status">
-                    <strong>Status:</strong>
-                    {{ page.status }}
+                    <strong>Status:</strong> {{ page.status }}
                 </p>
             </div>
 
-            <!-- CMS EDITOR -->
             <div class="editor-layout">
-
-                <!-- VENSTRE PANEL -->
-                <aside class="editor-panel"
-                       aria-label="Rediger indholdsmoduler">
+                <aside class="editor-panel">
                     <h2>Indholdsmoduler</h2>
 
                     <AdminSectionTypeSelector @select="handleSectionSelect" />
 
-                    <p v-if="sections.length === 0"
+                    <p v-if="!sections.length"
                        class="empty-message">
                         Siden har endnu ingen indholdsmoduler.
                     </p>
 
-                    <!-- MODULLISTE -->
                     <div v-for="(section, index) in sections"
                          :id="`editor-section-${section.id}`"
                          :key="section.id"
@@ -380,16 +383,12 @@
                                 selectedSectionId === section.id
                         }">
                         <div class="section-header">
-
-                            <!-- Åbn / luk modul -->
                             <button type="button"
                                     class="section-toggle"
                                     :aria-expanded="
                                     isSectionExpanded(section.id)
                                 "
-                                    :aria-controls="
-                                    `content-${section.id}`
-                                "
+                                    :aria-controls="`content-${section.id}`"
                                     @click="toggleSection(section.id)">
                                 <span class="section-index">
                                     {{ index + 1 }}.
@@ -397,11 +396,7 @@
 
                                 <span class="section-label">
                                     <strong>
-                                        {{
-                                            getSectionLabel(
-                                                section.type
-                                            )
-                                        }}
+                                        {{ getSectionLabel(section.type) }}
                                     </strong>
 
                                     <small v-if="section.title">
@@ -409,12 +404,12 @@
                                     </small>
                                 </span>
 
-                                <svg class="section-chevron"
+                                <svg viewBox="0 0 24 24"
+                                     class="section-chevron"
                                      :class="{
                                         'section-chevron--open':
                                             isSectionExpanded(section.id)
                                     }"
-                                     viewBox="0 0 24 24"
                                      aria-hidden="true"
                                      fill="none"
                                      stroke="currentColor"
@@ -425,120 +420,36 @@
                                 </svg>
                             </button>
 
-                            <!-- GENANVENDELIGE IKONKNAPPER -->
                             <div class="section-actions">
                                 <AtomsBaseIconButton icon="up"
                                                      :disabled="index === 0"
-                                                     :label="
-                                        `Flyt modul ${index + 1} op`
-                                    "
-                                                     @click.stop="
-                                        moveSection(index, -1)
-                                    " />
+                                                     :label="`Flyt modul ${index + 1} op`"
+                                                     @click.stop="moveSection(index, -1)" />
 
                                 <AtomsBaseIconButton icon="down"
-                                                     :disabled="
-                                        index === sections.length - 1
-                                    "
-                                                     :label="
-                                        `Flyt modul ${index + 1} ned`
-                                    "
-                                                     @click.stop="
-                                        moveSection(index, 1)
-                                    " />
+                                                     :disabled="index === sections.length - 1"
+                                                     :label="`Flyt modul ${index + 1} ned`"
+                                                     @click.stop="moveSection(index, 1)" />
 
                                 <AtomsBaseIconButton icon="trash"
                                                      variant="danger"
-                                                     :label="
-                                        `Slet modul ${index + 1}`
-                                    "
-                                                     @click.stop="
-                                        removeSection(section.id)
-                                    " />
+                                                     :label="`Slet modul ${index + 1}`"
+                                                     @click.stop="removeSection(section.id)" />
                             </div>
                         </div>
 
-                        <!-- MODULINDHOLD -->
                         <div :id="`content-${section.id}`"
                              v-show="isSectionExpanded(section.id)"
                              class="section-content">
-
-                            <!-- OVERSKRIFT:
-                                 Vises først, ligesom i preview -->
-                            <MoleculesFormField :id="`title-${section.id}`"
-                                                label="Overskrift"
-                                                v-slot="{ id, describedBy }">
-                                <AtomsBaseInput :id="id"
-                                                v-model="section.title"
-                                                :aria-describedby="describedBy"
-                                                placeholder="Indtast overskrift" />
-                            </MoleculesFormField>
-
-                            <!-- TEKST:
-                                 Vises som det andet felt -->
-                            <MoleculesFormField :id="`text-${section.id}`"
-                                                :label="
-                                    section.type === 'hero'
-                                        ? 'Beskrivelse'
-                                        : 'Tekst'
-                                "
-                                                v-slot="{ id, describedBy }">
-                                <AtomsBaseTextarea :id="id"
-                                                   v-model="section.text"
-                                                   :aria-describedby="describedBy"
-                                                   :rows="4"
-                                                   placeholder="Indtast tekst" />
-                            </MoleculesFormField>
-
-                            <!-- KONTAKTOPLYSNINGER:
-                                 Kommer efter overskrift og tekst -->
-                            <AdminContactEditor v-if="section.type === 'contact'"
-                                                :section="section" />
-
-                            <!-- ÅBNINGSTIDER -->
-                            <AdminOpeningHoursEditor v-if="
-                                    section.type === 'openingHours'
-                                "
-                                                     :section="section" />
-
-                            <!-- BILLEDER -->
-                            <template v-if="
-                                    section.type === 'hero' ||
-                                    section.type === 'imageText'
-                                ">
-                                <AdminImagePicker v-model="section.image" />
-
-                                <MoleculesFormField :id="`image-${section.id}`"
-                                                    label="Eller indsæt billed-URL"
-                                                    v-slot="{ id, describedBy }">
-                                    <AtomsBaseInput :id="id"
-                                                    v-model="section.image"
-                                                    type="text"
-                                                    :aria-describedby="describedBy"
-                                                    placeholder="https://eksempel.dk/billede.jpg" />
-                                </MoleculesFormField>
-                            </template>
-
-                            <!-- BILLEDE VENSTRE / HØJRE -->
-                            <MoleculesFormField v-if="section.type === 'imageText'"
-                                                :id="`position-${section.id}`"
-                                                label="Billedplacering"
-                                                v-slot="{ id, describedBy }">
-                                <AtomsBaseSelect :id="id"
-                                                 v-model="section.imagePosition"
-                                                 :options="imagePositions"
-                                                 :aria-describedby="describedBy" />
-                            </MoleculesFormField>
-
+                            <AdminSectionFields :section="section" />
                         </div>
                     </div>
                 </aside>
 
-                <!-- HØJRE PANEL -->
                 <div class="preview-panel">
                     <div class="preview-heading">
                         <h2>Live preview</h2>
-                        <span>Træk i ⠿ for at flytte</span>
+                        <span>Træk i ⠿ for at flytte moduler</span>
                     </div>
 
                     <div class="preview-container">
@@ -548,7 +459,7 @@
                                           @reorder="handleReorder" />
 
                         <p v-if="sections.length === 0"
-                           class="empty-preview">
+                           class="empty-message">
                             Tilføj et indholdsmodul for at se resultatet.
                         </p>
                     </div>
@@ -559,7 +470,6 @@
                 Husk at gemme ændringerne,
                 inden du forlader siden.
             </p>
-
         </template>
     </section>
 </template>
@@ -592,7 +502,6 @@
             color: var(--ui-muted, #666);
         }
 
-    /* Sideoplysninger */
     .page-settings {
         padding: 24px;
         margin-bottom: 24px;
@@ -622,10 +531,9 @@
         margin-bottom: 0;
     }
 
-    /* Editorlayout */
     .editor-layout {
         display: grid;
-        grid-template-columns: minmax(300px, 1fr) minmax(0, 4fr);
+        grid-template-columns: minmax(320px, 1fr) minmax(0, 3fr);
         gap: 24px;
         align-items: start;
     }
@@ -640,7 +548,6 @@
             margin-top: 0;
         }
 
-    /* Kompakte indholdsmoduler */
     .section-item {
         margin-top: 8px;
         background: var(--ui-surface, white);
@@ -659,8 +566,8 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 0;
         min-height: 50px;
+        gap: 0;
         padding: 5px 7px;
     }
 
@@ -668,15 +575,15 @@
         display: flex;
         align-items: center;
         gap: 8px;
-        flex: 1 1 auto;
+        flex: 1;
         min-width: 0;
         padding: 7px 4px;
         background: transparent;
         border: 0;
         border-radius: 5px;
+        color: var(--ui-text, #303030);
         text-align: left;
         font: inherit;
-        color: var(--ui-text, #303030);
         cursor: pointer;
     }
 
@@ -685,43 +592,41 @@
         }
 
         .section-toggle:focus-visible {
-            outline: 2px solid var(--ui-focus, #2563eb);
+            outline: 2px solid #2563eb;
             outline-offset: 2px;
         }
 
     .section-index {
-        color: var(--ui-muted, #666);
-        font-size: 12px;
         flex: none;
+        color: #777;
+        font-size: 12px;
     }
 
     .section-label {
-        min-width: 0;
-        flex: 1;
         display: flex;
+        flex: 1;
         flex-direction: column;
         gap: 2px;
+        min-width: 0;
     }
 
         .section-label strong {
             font-size: 13px;
-            font-weight: 600;
-            line-height: 1.25;
         }
 
         .section-label small {
-            color: var(--ui-muted, #666);
-            font-size: 11px;
             overflow: hidden;
-            white-space: nowrap;
+            color: #666;
+            font-size: 11px;
             text-overflow: ellipsis;
+            white-space: nowrap;
         }
 
     .section-chevron {
+        flex: none;
         width: 15px;
         height: 15px;
-        flex: none;
-        color: var(--ui-muted, #666);
+        color: #666;
         transition: transform .15s ease;
     }
 
@@ -733,18 +638,13 @@
         display: flex;
         align-items: center;
         gap: 1px;
-        flex: none;
     }
 
     .section-content {
-        display: flex;
-        flex-direction: column;
-        gap: 16px;
         padding: 16px 12px 18px;
         border-top: 1px solid var(--ui-border, #eee);
     }
 
-    /* Live preview */
     .preview-panel {
         position: sticky;
         top: 24px;
@@ -758,23 +658,22 @@
     }
 
         .preview-heading span {
-            font-size: 13px;
-            color: var(--ui-muted, #666);
+            font-size: 12px;
+            color: #666;
         }
 
     .preview-container {
         min-height: 300px;
         overflow: hidden;
-        background: var(--ui-surface, white);
+        background: white;
         border: 1px solid var(--ui-border, #ddd);
-        border-radius: var(--ui-radius-md, 8px);
+        border-radius: 8px;
     }
 
-    .empty-preview,
     .empty-message {
         padding: 24px;
+        color: #666;
         text-align: center;
-        color: var(--ui-muted, #666);
     }
 
     .unsaved-message {
@@ -782,7 +681,7 @@
         margin-bottom: 20px;
         background: #fff8e5;
         border: 1px solid #e8d39c;
-        border-radius: var(--ui-radius-md, 8px);
+        border-radius: 8px;
         color: #745600;
     }
 
@@ -790,10 +689,9 @@
         margin-top: 24px;
     }
 
-    /* Responsivt design */
     @media (max-width: 1499px) {
         .editor-layout {
-            grid-template-columns: minmax(280px, 1fr) minmax(0, 2fr);
+            grid-template-columns: minmax(300px, 1fr) minmax(0, 2fr);
         }
     }
 
@@ -814,6 +712,11 @@
 
         .settings-grid {
             grid-template-columns: 1fr;
+        }
+
+        .preview-heading {
+            align-items: flex-start;
+            flex-direction: column;
         }
     }
 </style>
