@@ -22,8 +22,10 @@
 </script>
 
 <template>
-    <template v-for="section in sections"
-              :key="section.id">
+    <SectionDesignFrame v-for="section in sections"
+                        :key="section.id"
+                        :design="section.design">
+        <!-- HERO -->
         <HeroSection v-if="section.type === 'hero'"
                      :title="section.title"
                      :description="section.text"
@@ -32,10 +34,15 @@
                      :editable="editable"
                      :device="device"
                      @update:image-settings="
-                emit('update:imageSettings', section.id, $event)
+                emit(
+                    'update:imageSettings',
+                    section.id,
+                    $event
+                )
             "
                      @select="emit('select', section.id)" />
 
+        <!-- BILLEDE OG TEKST -->
         <ImageTextSection v-else-if="section.type === 'imageText'"
                           :title="section.title"
                           :text="section.text"
@@ -45,29 +52,37 @@
                           :editable="editable"
                           :device="device"
                           @update:image-settings="
-                emit('update:imageSettings', section.id, $event)
+                emit(
+                    'update:imageSettings',
+                    section.id,
+                    $event
+                )
             "
                           @select="emit('select', section.id)" />
 
+        <!-- TEKST -->
         <TextSection v-else-if="section.type === 'text'"
                      :title="section.title"
                      :text="section.text" />
 
+        <!-- ÅBNINGSTIDER -->
         <OpeningHoursSection v-else-if="section.type === 'openingHours'"
                              :title="section.title"
                              :text="section.text"
                              :hours="section.hours" />
 
+        <!-- KONTAKT -->
         <ContactSection v-else-if="section.type === 'contact'"
                         :title="section.title"
                         :text="section.text"
                         :contact="section.contact" />
 
+        <!-- BILLEDGALLERI -->
         <GallerySection v-else-if="section.type === 'gallery'"
                         :title="section.title"
                         :text="section.text"
                         :images="section.images"
                         :layout="section.galleryLayout"
                         :columns="section.galleryColumns" />
-    </template>
+    </SectionDesignFrame>
 </template>

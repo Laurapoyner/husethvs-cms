@@ -3,7 +3,6 @@ import { ObjectId } from 'mongodb'
 import { getDatabase } from '../../../utils/mongodb.js'
 import { requireAdmin } from '../../../utils/requireAdmin.js'
 
-// Modultyper, som CMS'et understøtter
 const allowedSectionTypes = [
     'hero',
     'imageText',
@@ -13,10 +12,9 @@ const allowedSectionTypes = [
     'gallery'
 ]
 
-const allowedImagePositions = ['left', 'right']
 const allowedGalleryLayouts = ['grid', 'masonry']
 
-const dayNames = [
+const days = [
     'Mandag',
     'Tirsdag',
     'Onsdag',
@@ -26,19 +24,16 @@ const dayNames = [
     'Søndag'
 ]
 
-// Standardindstillinger til billedplacering
-function defaultImagePosition() {
-    return {
-        x: 50,
-        y: 50,
-        zoom: 100
-    }
-}
+const defaultImagePosition = () => ({
+    x: 50,
+    y: 50,
+    zoom: 100
+})
 
-// Kontrollerer placering og zoom
-function isValidImagePosition(position) {
+// Validerer billedplacering
+function validImagePosition(position) {
     return (
-        position !== null &&
+        !!position &&
         typeof position === 'object' &&
         !Array.isArray(position) &&
         Number.isFinite(position.x) &&
@@ -53,11 +48,9 @@ function isValidImagePosition(position) {
     )
 }
 
-// Kontrollerer billedindstillinger til desktop og mobil
-function isValidImageSettings(settings) {
-    if (settings === undefined || settings === null) {
-        return true
-    }
+// Validerer desktop- og mobilindstillinger
+function validImageSettings(settings) {
+    if (settings == null) return true
 
     if (
         typeof settings !== 'object' ||
@@ -66,52 +59,43 @@ function isValidImageSettings(settings) {
         return false
     }
 
-    const desktop = settings.desktop ?? defaultImagePosition()
+    return (
+        validImagePosition(
+            settings.desktop ?? defaultImagePosition()
+        ) &&
+        (
+            settings.mobile == null ||
+            validImagePosition(settings.mobile)
+        )
+    )
+}
+
+// Validerer åbningstider
+function validHours(hours) {
+    const time = /^([01]\d|2[0-3]):[0-5]\d$/
 
     return (
-        isValidImagePosition(desktop) &&
-        (
-            settings.mobile === undefined ||
-            settings.mobile === null ||
-            isValidImagePosition(settings.mobile)
+        Array.isArray(hours) &&
+        hours.length === 7 &&
+        hours.every((day, i) =>
+            day &&
+            typeof day === 'object' &&
+            day.name === days[i] &&
+            typeof day.closed === 'boolean' &&
+            typeof day.open === 'string' &&
+            typeof day.close === 'string' &&
+            time.test(day.open) &&
+            time.test(day.close) &&
+            (
+                day.closed ||
+                day.open < day.close
+            )
         )
     )
 }
 
-// Kontrollerer ugens åbningstider
-function isValidOpeningHours(hours) {
-    if (!Array.isArray(hours) || hours.length !== 7) {
-        return false
-    }
-
-    const timePattern = /^([01]\d|2[0-3]):[0-5]\d$/
-
-    return hours.every((day, index) =>
-        day &&
-        typeof day === 'object' &&
-        day.name === dayNames[index] &&
-        typeof day.closed === 'boolean' &&
-        typeof day.open === 'string' &&
-        typeof day.close === 'string' &&
-        timePattern.test(day.open) &&
-        timePattern.test(day.close) &&
-        (
-            day.closed ||
-            day.open < day.close
-        )
-    )
-}
-
-// Kontrollerer kontaktoplysninger
-function isValidContact(contact) {
-    if (
-        !contact ||
-        typeof contact !== 'object' ||
-        Array.isArray(contact)
-    ) {
-        return false
-    }
-
+// Validerer kontaktoplysninger
+function validContact(contact) {
     const limits = {
         storeName: 200,
         address: 300,
@@ -121,92 +105,115 @@ function isValidContact(contact) {
         email: 254
     }
 
-    return Object.entries(limits).every(([key, maxLength]) =>
-        typeof contact[key] === 'string' &&
-        contact[key].length <= maxLength
+    return (
+        !!contact &&
+        typeof contact === 'object' &&
+        !Array.isArray(contact) &&
+        Object.entries(limits).every(
+            ([key, max]) =>
+                typeof contact[key] === 'string' &&
+                contact[key].length <= max
+        )
     )
 }
 
-// Kontrollerer galleribilleder
-function isValidGalleryImages(images) {
-    if (!Array.isArray(images) || images.length > 30) {
+// Validerer billedgalleriet
+function validImages(images) {
+    return (
+        Array.isArray(images) &&
+        images.length <= 30 &&
+        images.every(image =>
+            image &&
+            typeof image === 'object' &&
+            typeof image.id === 'string' &&
+            image.id.length > 0 &&
+            image.id.length <= 100 &&
+            typeof image.url === 'string' &&
+            image.url.length > 0 &&
+            image.url.length <= 2000 &&
+            typeof image.alt === 'string' &&
+            image.alt.length <= 200
+        ) &&
+        new Set(
+            images.map(image => image.id)
+        ).size === images.length
+    )
+}
+
+// NYT: Validerer modulets designvalg
+function validDesign(design) {
+    // Manglende design betyder standarddesign
+    if (design == null) return true
+
+    if (
+        typeof design !== 'object' ||
+        Array.isArray(design)
+    ) {
         return false
     }
 
-    const validImages = images.every(image =>
-        image &&
-        typeof image === 'object' &&
-        typeof image.id === 'string' &&
-        image.id.length > 0 &&
-        image.id.length <= 100 &&
-        typeof image.url === 'string' &&
-        image.url.length > 0 &&
-        image.url.length <= 2000 &&
-        typeof image.alt === 'string' &&
-        image.alt.length <= 200
+    // Kun HEX-farver eller null accepteres
+    const validColor = value =>
+        value == null ||
+        (
+            typeof value === 'string' &&
+            /^#[0-9a-fA-F]{6}$/.test(value)
+        )
+
+    return (
+        validColor(design.backgroundColor) &&
+        validColor(design.textColor) &&
+        (
+            design.radius == null ||
+            [0, 14, 18, 22, 28].includes(design.radius)
+        )
     )
-
-    const uniqueIds = new Set(
-        images.map(image => image.id)
-    ).size === images.length
-
-    return validImages && uniqueIds
 }
 
-// Kontrollerer et enkelt modul
-function isValidSection(section) {
+// Validerer alle modultyper
+function validSection(section) {
     if (
         !section ||
         typeof section !== 'object' ||
         Array.isArray(section) ||
         typeof section.id !== 'string' ||
-        section.id.length === 0 ||
+        !section.id ||
         section.id.length > 100 ||
         !allowedSectionTypes.includes(section.type) ||
         typeof section.title !== 'string' ||
         section.title.length > 200 ||
         typeof section.text !== 'string' ||
-        section.text.length > 10000
-    ) {
-        return false
-    }
-
-    // Fælles billedfelter
-    if (
-        section.image !== undefined &&
+        section.text.length > 10000 ||
         (
-            typeof section.image !== 'string' ||
-            section.image.length > 2000
-        )
+            section.image !== undefined &&
+            (
+                typeof section.image !== 'string' ||
+                section.image.length > 2000
+            )
+        ) ||
+        (
+            section.imagePosition !== undefined &&
+            !['left', 'right'].includes(
+                section.imagePosition
+            )
+        ) ||
+        !validImageSettings(section.imageSettings) ||
+        !validDesign(section.design)
     ) {
         return false
     }
 
-    if (
-        section.imagePosition !== undefined &&
-        !allowedImagePositions.includes(section.imagePosition)
-    ) {
-        return false
-    }
-
-    if (!isValidImageSettings(section.imageSettings)) {
-        return false
-    }
-
-    // Åbningstidsmodul
     if (section.type === 'openingHours') {
-        return isValidOpeningHours(section.hours)
+        return validHours(section.hours)
     }
 
-    // Kontaktmodul
     if (section.type === 'contact') {
-        return isValidContact(section.contact)
+        return validContact(section.contact)
     }
 
-    // Billedgalleri
     if (section.type === 'gallery') {
         return (
-            isValidGalleryImages(section.images) &&
+            validImages(section.images) &&
             allowedGalleryLayouts.includes(
                 section.galleryLayout
             ) &&
@@ -219,14 +226,25 @@ function isValidSection(section) {
     return true
 }
 
-// Klargør modulet til MongoDB
-// Vi gemmer kun de felter, modulet har brug for
+// Klargør moduldata til MongoDB
 function prepareSection(section) {
-    const prepared = {
+    const data = {
         id: section.id,
         type: section.type,
         title: section.title,
         text: section.text
+    }
+
+    // NYT: Gemmer farver og afrunding
+    if (section.design != null) {
+        data.design = {
+            backgroundColor:
+                section.design.backgroundColor ?? null,
+            textColor:
+                section.design.textColor ?? null,
+            radius:
+                section.design.radius ?? null
+        }
     }
 
     // Hero og Billede og tekst
@@ -234,61 +252,76 @@ function prepareSection(section) {
         section.type === 'hero' ||
         section.type === 'imageText'
     ) {
-        prepared.image = section.image ?? ''
-        prepared.imagePosition =
+        data.image = section.image ?? ''
+        data.imagePosition =
             section.imagePosition ?? 'left'
 
-        // Billedplacering til desktop og mobil
         if (section.imageSettings != null) {
-            prepared.imageSettings = {
+            data.imageSettings = {
                 desktop: {
                     ...defaultImagePosition(),
-                    ...(section.imageSettings.desktop ?? {})
+                    ...(
+                        section.imageSettings.desktop ?? {}
+                    )
                 },
-                mobile: section.imageSettings.mobile ?? null
+                mobile:
+                    section.imageSettings.mobile ?? null
             }
         }
     }
 
     // Åbningstider
     if (section.type === 'openingHours') {
-        prepared.hours = section.hours.map(day => ({
-            name: day.name,
-            open: day.open,
-            close: day.close,
-            closed: day.closed
-        }))
+        data.hours = section.hours.map(
+            ({ name, open, close, closed }) => ({
+                name,
+                open,
+                close,
+                closed
+            })
+        )
     }
 
-    // Kontaktoplysninger
+    // Kontakt
     if (section.type === 'contact') {
-        prepared.contact = {
-            storeName: section.contact.storeName,
-            address: section.contact.address,
-            postalCode: section.contact.postalCode,
-            city: section.contact.city,
-            phone: section.contact.phone,
-            email: section.contact.email
+        const {
+            storeName,
+            address,
+            postalCode,
+            city,
+            phone,
+            email
+        } = section.contact
+
+        data.contact = {
+            storeName,
+            address,
+            postalCode,
+            city,
+            phone,
+            email
         }
     }
 
-    // Billedgalleri
+    // Galleri
     if (section.type === 'gallery') {
-        prepared.images = section.images.map(image => ({
-            id: image.id,
-            url: image.url,
-            alt: image.alt
-        }))
+        data.images = section.images.map(
+            ({ id, url, alt }) => ({
+                id,
+                url,
+                alt
+            })
+        )
 
-        prepared.galleryLayout = section.galleryLayout
-        prepared.galleryColumns = section.galleryColumns
+        data.galleryLayout = section.galleryLayout
+        data.galleryColumns = section.galleryColumns
     }
 
-    return prepared
+    return data
 }
 
-export default defineEventHandler(async (event) => {
-    // Kun administratorer må redigere sider
+export default defineEventHandler(async event => {
+    // Kun administratorer må gemme
     await requireAdmin(event)
 
     const id = getRouterParam(event, 'id')
@@ -302,15 +335,17 @@ export default defineEventHandler(async (event) => {
 
     const body = await readBody(event)
 
-    // Validerer sidens oplysninger
-    const title = typeof body?.title === 'string'
-        ? body.title.trim()
-        : ''
+    const title =
+        typeof body?.title === 'string'
+            ? body.title.trim()
+            : ''
 
-    const slug = typeof body?.slug === 'string'
-        ? body.slug.trim()
-        : ''
+    const slug =
+        typeof body?.slug === 'string'
+            ? body.slug.trim()
+            : ''
 
+    // Validerer sidens titel og URL
     if (
         !title ||
         title.length > 200 ||
@@ -323,7 +358,9 @@ export default defineEventHandler(async (event) => {
         })
     }
 
-    if (typeof body?.showInNavigation !== 'boolean') {
+    if (
+        typeof body?.showInNavigation !== 'boolean'
+    ) {
         throw createError({
             statusCode: 400,
             statusMessage: 'Ugyldig navigationsindstilling'
@@ -332,7 +369,6 @@ export default defineEventHandler(async (event) => {
 
     const sections = body?.sections
 
-    // Kontrollerer antal moduler
     if (
         !Array.isArray(sections) ||
         sections.length > 50
@@ -343,14 +379,13 @@ export default defineEventHandler(async (event) => {
         })
     }
 
-    // Kontrollerer samtlige moduler
-    const validSections = sections.every(isValidSection)
-
-    const uniqueSectionIds = new Set(
-        sections.map(section => section?.id)
-    ).size === sections.length
-
-    if (!validSections || !uniqueSectionIds) {
+    // Validerer alle moduler og deres design
+    if (
+        !sections.every(validSection) ||
+        new Set(
+            sections.map(section => section?.id)
+        ).size !== sections.length
+    ) {
         throw createError({
             statusCode: 400,
             statusMessage: 'Et eller flere moduler er ugyldige'
@@ -359,31 +394,32 @@ export default defineEventHandler(async (event) => {
 
     const db = await getDatabase()
     const pages = db.collection('pages')
-
     const pageId = new ObjectId(id)
 
-    // Kontrollerer om URL allerede er i brug
-    const existing = await pages.findOne({
+    // Forhindrer to sider i at bruge samme URL
+    const duplicate = await pages.findOne({
         slug,
         _id: { $ne: pageId }
     })
 
-    if (existing) {
+    if (duplicate) {
         throw createError({
             statusCode: 409,
             statusMessage: 'URL findes allerede'
         })
     }
 
-    // Gemmer siden og de nye moduldata
+    // Gemmer siden inkl. nye designindstillinger
     const result = await pages.updateOne(
         { _id: pageId },
         {
             $set: {
                 title,
                 slug,
-                showInNavigation: body.showInNavigation,
-                sections: sections.map(prepareSection),
+                showInNavigation:
+                    body.showInNavigation,
+                sections:
+                    sections.map(prepareSection),
                 updatedAt: new Date()
             }
         }
@@ -396,7 +432,5 @@ export default defineEventHandler(async (event) => {
         })
     }
 
-    return {
-        success: true
-    }
+    return { success: true }
 })

@@ -1,6 +1,6 @@
 
 <script setup>
-    import { ref, watch, nextTick } from 'vue'
+    import { useAdminPageEditor } from '~/composables/useAdminPages.js'
 
     definePageMeta({
         layout: 'admin',
@@ -9,282 +9,30 @@
 
     const route = useRoute()
 
-    const { data: page, status, error } = await useFetch(
-        `/api/admin/pages/${route.params.id}`
-    )
-
-    const title = ref('')
-    const slug = ref('')
-    const showInNavigation = ref(false)
-    const sections = ref([])
-    const expandedSections = ref([])
-    const selectedSectionId = ref(null)
-
-    const isSaving = ref(false)
-    const hasUnsavedChanges = ref(false)
-    const errorMessage = ref('')
-    const successMessage = ref('')
-
-    function createDefaultHours() {
-        return [
-            'Mandag', 'Tirsdag', 'Onsdag',
-            'Torsdag', 'Fredag', 'Lørdag', 'Søndag'
-        ].map(name => ({
-            name,
-            open: '10:00',
-            close: '17:00',
-            closed: name === 'Søndag'
-        }))
-    }
-
-    function createDefaultContact() {
-        return {
-            storeName: '',
-            address: '',
-            postalCode: '',
-            city: '',
-            phone: '',
-            email: ''
-        }
-    }
-
-    function createImageSettings() {
-        return {
-            desktop: { x: 50, y: 50, zoom: 100 },
-            mobile: null
-        }
-    }
-
-    function normalizeImageSettings(settings) {
-        const defaults = createImageSettings()
-
-        return {
-            desktop: {
-                ...defaults.desktop,
-                ...(settings?.desktop ?? {})
-            },
-            mobile: settings?.mobile
-                ? {
-                    ...defaults.desktop,
-                    ...settings.mobile
-                }
-                : null
-        }
-    }
-
-    function normalizeGalleryImages(images) {
-        if (!Array.isArray(images)) return []
-
-        return images.map(image =>
-            typeof image === 'string'
-                ? {
-                    id: crypto.randomUUID(),
-                    url: image,
-                    alt: ''
-                }
-                : {
-                    id: image.id || crypto.randomUUID(),
-                    url: image.url ?? '',
-                    alt: image.alt ?? ''
-                }
-        )
-    }
-
-    function normalizeSection(section) {
-        const normalized = {
-            ...section,
-            title: section.title ?? '',
-            text: section.text ?? '',
-            image: section.image ?? '',
-            imagePosition: section.imagePosition ?? 'left'
-        }
-
-        if (
-            section.type === 'hero' ||
-            section.type === 'imageText'
-        ) {
-            normalized.imageSettings = normalizeImageSettings(
-                section.imageSettings
-            )
-        }
-
-        if (section.type === 'openingHours') {
-            normalized.hours = section.hours ?? createDefaultHours()
-        }
-
-        if (section.type === 'contact') {
-            normalized.contact = {
-                ...createDefaultContact(),
-                ...(section.contact ?? {})
-            }
-        }
-
-        if (section.type === 'gallery') {
-            normalized.images = normalizeGalleryImages(section.images)
-            normalized.galleryLayout = section.galleryLayout ?? 'grid'
-            normalized.galleryColumns = section.galleryColumns ?? 3
-        }
-
-        return normalized
-    }
-
-    watch(page, newPage => {
-        if (!newPage) return
-
-        title.value = newPage.title ?? ''
-        slug.value = newPage.slug ?? ''
-        showInNavigation.value = newPage.showInNavigation ?? false
-
-        sections.value = (newPage.sections ?? []).map(normalizeSection)
-
-        expandedSections.value = []
-        selectedSectionId.value = null
-        hasUnsavedChanges.value = false
-    }, { immediate: true })
-
-    watch(
-        [title, slug, showInNavigation, sections],
-        () => {
-            hasUnsavedChanges.value = true
-            successMessage.value = ''
-        },
-        { deep: true }
-    )
-
-    function isSectionExpanded(id) {
-        return expandedSections.value.includes(id)
-    }
-
-    function toggleSection(id) {
-        if (isSectionExpanded(id)) {
-            expandedSections.value = expandedSections.value.filter(
-                value => value !== id
-            )
-        } else {
-            expandedSections.value.push(id)
-        }
-
-        selectedSectionId.value = id
-    }
-
-    function selectPreviewSection(id) {
-        selectedSectionId.value = id
-
-        if (!isSectionExpanded(id)) {
-            expandedSections.value.push(id)
-        }
-
-        nextTick(() => {
-            document.getElementById(
-                `editor-section-${id}`
-            )?.scrollIntoView({
-                behavior: 'smooth',
-                block: 'nearest'
-            })
-        })
-    }
-
-    function handleSectionSelect(type) {
-        if (sections.value.length >= 50) {
-            errorMessage.value =
-                'En side kan højst indeholde 50 moduler.'
-            return
-        }
-
-        const defaultTitles = {
-            openingHours: 'Åbningstider',
-            contact: 'Kontakt os',
-            gallery: 'Billedgalleri'
-        }
-
-        const section = normalizeSection({
-            id: crypto.randomUUID(),
-            type,
-            title: defaultTitles[type] ?? '',
-            text: '',
-            image: '',
-            imagePosition: 'left'
-        })
-
-        sections.value.push(section)
-        expandedSections.value.push(section.id)
-        selectedSectionId.value = section.id
-        errorMessage.value = ''
-    }
-
-    function removeSection(id) {
-        sections.value = sections.value.filter(
-            section => section.id !== id
-        )
-
-        expandedSections.value = expandedSections.value.filter(
-            value => value !== id
-        )
-
-        if (selectedSectionId.value === id) {
-            selectedSectionId.value = null
-        }
-    }
-
-    function moveSection(index, direction) {
-        const target = index + direction
-
-        if (target < 0 || target >= sections.value.length) return
-
-        const section = sections.value[index]
-        sections.value.splice(index, 1)
-        sections.value.splice(target, 0, section)
-    }
-
-    function handleReorder() {
-        hasUnsavedChanges.value = true
-        successMessage.value = ''
-    }
-
-    function getSectionLabel(type) {
-        const labels = {
-            hero: 'Hero',
-            text: 'Tekst',
-            imageText: 'Billede og tekst',
-            openingHours: 'Åbningstider',
-            contact: 'Kontaktoplysninger',
-            gallery: 'Billedgalleri'
-        }
-
-        return labels[type] ?? type
-    }
-
-    async function savePage() {
-        if (isSaving.value) return
-
-        isSaving.value = true
-        errorMessage.value = ''
-        successMessage.value = ''
-
-        try {
-            await $fetch(
-                `/api/admin/pages/${route.params.id}`,
-                {
-                    method: 'PATCH',
-                    body: {
-                        title: title.value,
-                        slug: slug.value,
-                        showInNavigation: showInNavigation.value,
-                        sections: sections.value
-                    }
-                }
-            )
-
-            hasUnsavedChanges.value = false
-            successMessage.value = 'Siden er gemt!'
-        } catch (err) {
-            errorMessage.value =
-                err?.data?.statusMessage ||
-                'Siden kunne ikke gemmes.'
-        } finally {
-            isSaving.value = false
-        }
-    }
+    // Fælles logik til indlæsning, moduler og gemning
+    const {
+        page,
+        status,
+        error,
+        title,
+        slug,
+        showInNavigation,
+        sections,
+        selectedSectionId,
+        isSaving,
+        hasUnsavedChanges,
+        errorMessage,
+        successMessage,
+        isSectionExpanded,
+        toggleSection,
+        selectPreviewSection,
+        handleSectionSelect,
+        removeSection,
+        moveSection,
+        handleReorder,
+        getSectionLabel,
+        savePage
+    } = await useAdminPageEditor(route.params.id)
 </script>
 
 <template>
@@ -328,6 +76,7 @@
                 {{ successMessage }}
             </MoleculesAlertMessage>
 
+            <!-- SIDEOPLYSNINGER -->
             <div class="page-settings">
                 <h2>Sideoplysninger</h2>
 
@@ -359,11 +108,14 @@
                 </label>
 
                 <p class="page-status">
-                    <strong>Status:</strong> {{ page.status }}
+                    <strong>Status:</strong>
+                    {{ page.status }}
                 </p>
             </div>
 
+            <!-- SIDEEDITOR -->
             <div class="editor-layout">
+                <!-- VENSTRE PANEL -->
                 <aside class="editor-panel">
                     <h2>Indholdsmoduler</h2>
 
@@ -374,6 +126,7 @@
                         Siden har endnu ingen indholdsmoduler.
                     </p>
 
+                    <!-- MODULLISTE -->
                     <div v-for="(section, index) in sections"
                          :id="`editor-section-${section.id}`"
                          :key="section.id"
@@ -388,7 +141,9 @@
                                     :aria-expanded="
                                     isSectionExpanded(section.id)
                                 "
-                                    :aria-controls="`content-${section.id}`"
+                                    :aria-controls="
+                                    `content-${section.id}`
+                                "
                                     @click="toggleSection(section.id)">
                                 <span class="section-index">
                                     {{ index + 1 }}.
@@ -438,6 +193,7 @@
                             </div>
                         </div>
 
+                        <!-- MODULFELTER -->
                         <div :id="`content-${section.id}`"
                              v-show="isSectionExpanded(section.id)"
                              class="section-content">
@@ -446,10 +202,13 @@
                     </div>
                 </aside>
 
+                <!-- LIVE PREVIEW -->
                 <div class="preview-panel">
                     <div class="preview-heading">
                         <h2>Live preview</h2>
-                        <span>Træk i ⠿ for at flytte moduler</span>
+                        <span>
+                            Træk i ⠿ for at flytte moduler
+                        </span>
                     </div>
 
                     <div class="preview-container">

@@ -73,7 +73,7 @@
         emit('update:sections', newSections)
     }
 
-    // Alle billedændringer opdaterer den fælles modulliste
+    // Opdaterer billedets placering i modullisten
     function updateImageSettings(id, settings) {
         emit(
             'update:sections',
@@ -146,8 +146,12 @@
 
 <template>
     <div class="preview-editor">
+
+        <!-- VISNING: COMPUTER / MOBIL -->
         <div class="preview-toolbar">
-            <div class="device-buttons">
+            <div class="device-buttons"
+                 role="group"
+                 aria-label="Vælg forhåndsvisning">
                 <button type="button"
                         :class="{ active: device === 'desktop' }"
                         :aria-pressed="device === 'desktop'"
@@ -168,7 +172,7 @@
             </span>
         </div>
 
-        <!-- Kun synlig når et billedmodul er valgt -->
+        <!-- BILLEDREDIGERING -->
         <div v-if="selectedImageSection"
              class="image-toolbar">
             <div class="toolbar-top">
@@ -226,11 +230,12 @@
             </p>
 
             <p v-else class="toolbar-help">
-                Træk i billedet for at flytte det vandret eller lodret.
-                Zoom ind, hvis der ikke er plads til at flytte det.
+                Træk i billedet for at flytte det.
+                Zoom ind, hvis der ikke er plads.
             </p>
         </div>
 
+        <!-- LIVE PREVIEW -->
         <div class="preview-stage">
             <ClientOnly>
                 <Draggable :model-value="sections"
@@ -303,6 +308,7 @@
         width: 100%;
     }
 
+    /* ØVERSTE VÆRKTØJSLINJE */
     .preview-toolbar {
         display: flex;
         justify-content: space-between;
@@ -310,46 +316,61 @@
         gap: 12px;
         flex-wrap: wrap;
         padding: 12px;
-        border-bottom: 1px solid #e5e7eb;
-        background: #fafafa;
+        border-bottom: 1px solid var(--huset-border, #dedbd3);
+        background: var(--huset-bg, #f6f4ef);
     }
 
+    /* NYT DESIGN: COMPUTER / MOBIL */
     .device-buttons {
         display: flex;
-        gap: 4px;
-        padding: 4px;
-        border-radius: 8px;
-        background: #eceef1;
+        align-items: center;
+        gap: 5px;
+        padding: 5px;
+        background: var(--huset-surface-soft, #eeece6);
+        border: 1px solid var(--huset-border, #dedbd3);
+        border-radius: 16px;
     }
 
         .device-buttons button {
-            padding: 7px 12px;
-            border: 0;
-            border-radius: 6px;
+            min-height: 40px;
+            padding: 0 16px;
+            border: none;
+            border-radius: 12px;
             background: transparent;
+            color: var(--huset-text, #191919) !important;
             font: inherit;
-            font-size: 12px;
+            font-size: 13px;
+            font-weight: 700;
             cursor: pointer;
+            transition: background-color .15s ease, color .15s ease;
         }
 
+            /* Aktiv knap: mørk baggrund og hvid tekst */
             .device-buttons button.active {
-                background: #fff;
-                box-shadow: 0 1px 4px rgba(0, 0, 0, .12);
-                font-weight: 600;
+                background: var(--huset-dark, #242321) !important;
+                color: #ffffff !important;
+                font-weight: 800;
+            }
+
+            /* Inaktiv knap */
+            .device-buttons button:not(.active):hover {
+                background: #ffffff;
+                color: #191919 !important;
             }
 
     .toolbar-hint {
         font-size: 12px;
-        color: #666;
+        color: var(--huset-text-soft, #72706a);
     }
 
+    /* BILLEDINDSTILLINGER */
     .image-toolbar {
         display: flex;
         flex-direction: column;
         gap: 10px;
         padding: 12px 16px;
-        background: #f4f7fb;
-        border-bottom: 1px solid #dfe5ed;
+        background: #f4f2ee;
+        border-bottom: 1px solid var(--huset-border, #dedbd3);
     }
 
     .toolbar-top,
@@ -366,31 +387,36 @@
 
         .toolbar-top strong {
             font-size: 13px;
+            color: var(--huset-text, #191919);
         }
 
     .zoom-row label {
         min-width: 85px;
         font-size: 12px;
+        color: var(--huset-text, #191919);
     }
 
     .zoom-row input {
         flex: 1;
         min-width: 110px;
-        accent-color: #303030;
+        accent-color: var(--huset-dark, #242321);
     }
 
+    /* SMÅ KNAPPER */
     .small-button {
-        padding: 6px 10px;
-        border: 1px solid #d5dbe3;
-        border-radius: 6px;
-        background: #fff;
+        padding: 7px 12px;
+        border: 1px solid var(--huset-border, #dedbd3);
+        border-radius: 12px;
+        background: #ffffff;
+        color: var(--huset-text, #191919);
         font: inherit;
         font-size: 12px;
+        font-weight: 700;
         cursor: pointer;
     }
 
         .small-button:hover:not(:disabled) {
-            background: #e9edf2;
+            background: var(--huset-surface-soft, #eeece6);
         }
 
         .small-button:disabled {
@@ -401,12 +427,13 @@
     .toolbar-help {
         margin: 0;
         font-size: 12px;
-        color: #667085;
+        color: var(--huset-text-soft, #72706a);
     }
 
+    /* PREVIEW */
     .preview-stage {
         padding: 12px;
-        background: #e9ecef;
+        background: var(--huset-surface-soft, #eeece6);
         overflow-x: auto;
     }
 
@@ -435,7 +462,7 @@
         }
 
     .preview-section--selected {
-        outline: 3px solid #2563eb;
+        outline: 3px solid #242321;
         outline-offset: -3px;
     }
 
@@ -443,7 +470,7 @@
         outline: none;
     }
 
-    /* Flytter hele modulet, ikke billedet */
+    /* FLYT HELE MODULER */
     .drag-handle {
         position: absolute;
         z-index: 20;
@@ -455,10 +482,10 @@
         width: 38px;
         height: 38px;
         padding: 0;
-        background: #222;
+        background: var(--huset-dark, #242321);
         color: white;
         border: 1px solid white;
-        border-radius: 8px;
+        border-radius: 10px;
         font-size: 24px;
         cursor: grab;
         touch-action: none;
@@ -469,11 +496,12 @@
             cursor: grabbing;
         }
 
-        .drag-handle:focus-visible,
+        /* FOKUS */
+        .device-buttons button:focus-visible,
         .small-button:focus-visible,
-        .device-buttons button:focus-visible {
-            outline: 2px solid #2563eb;
-            outline-offset: 2px;
+        .drag-handle:focus-visible {
+            outline: 2px solid #242321;
+            outline-offset: 3px;
         }
 
     .drag-ghost {

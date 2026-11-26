@@ -1,18 +1,21 @@
 
-<script setup>defineProps({
-    section: {
-        type: Object,
-        required: true
-    }
-})
+<script setup>
+    defineProps({
+        section: {
+            type: Object,
+            required: true
+        }
+    })
 
-const imagePositions = [
-    { value: 'left', label: 'Venstre' },
-    { value: 'right', label: 'Højre' }
-]</script>
+    const imagePositions = [
+        { value: 'left', label: 'Venstre' },
+        { value: 'right', label: 'Højre' }
+    ]
+</script>
 
 <template>
     <div class="section-fields">
+        <!-- OVERSKRIFT -->
         <MoleculesFormField :id="`title-${section.id}`"
                             label="Overskrift"
                             v-slot="{ id, describedBy }">
@@ -22,6 +25,7 @@ const imagePositions = [
                             placeholder="Indtast overskrift" />
         </MoleculesFormField>
 
+        <!-- TEKST -->
         <MoleculesFormField :id="`text-${section.id}`"
                             :label="
                 section.type === 'hero'
@@ -36,15 +40,19 @@ const imagePositions = [
                                placeholder="Indtast tekst" />
         </MoleculesFormField>
 
+        <!-- KONTAKT -->
         <AdminContactEditor v-if="section.type === 'contact'"
                             :section="section" />
 
+        <!-- ÅBNINGSTIDER -->
         <AdminOpeningHoursEditor v-if="section.type === 'openingHours'"
                                  :section="section" />
 
+        <!-- GALLERI -->
         <AdminGalleryEditor v-if="section.type === 'gallery'"
                             :section="section" />
 
+        <!-- HERO OG BILLEDE + TEKST -->
         <template v-if="
                 section.type === 'hero' ||
                 section.type === 'imageText'
@@ -60,12 +68,14 @@ const imagePositions = [
                                 placeholder="https://eksempel.dk/billede.jpg" />
             </MoleculesFormField>
 
-            <p v-if="section.image" class="image-hint">
-                Vælg modulet i live preview for at flytte
-                og zoome billedet.
+            <p v-if="section.image"
+               class="image-hint">
+                Vælg modulet i live preview for at
+                flytte og zoome billedet.
             </p>
         </template>
 
+        <!-- BILLEDE VENSTRE / HØJRE -->
         <MoleculesFormField v-if="section.type === 'imageText'"
                             :id="`position-${section.id}`"
                             label="Billedets placering i layoutet"
@@ -75,6 +85,9 @@ const imagePositions = [
                              :options="imagePositions"
                              :aria-describedby="describedBy" />
         </MoleculesFormField>
+
+        <!-- NYT: FÆLLES DESIGNINDSTILLINGER -->
+        <AdminSectionDesignEditor v-model="section.design" />
     </div>
 </template>
 
