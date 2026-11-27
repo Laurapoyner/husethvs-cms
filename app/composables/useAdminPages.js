@@ -1,175 +1,172 @@
 
-import { ref, watch, nextTick } from 'vue'
+import {
+    ref,
+    reactive,
+    computed,
+    watch,
+    nextTick
+} from 'vue'
 
-// STANDARDVÆRDIER TIL MODULER
+import {
+    sectionLabels,
+    normalizeSection,
+    createSection
+} from '~/utils/sectionHelpers.js'
 
-const sectionLabels = {
-    hero: 'Hero',
-    imageText: 'Billede og tekst',
-    text: 'Tekst',
-    openingHours: 'Åbningstider',
-    contact: 'Kontaktoplysninger',
-    gallery: 'Billedgalleri'
-}
-
-const defaultTitles = {
-    openingHours: 'Åbningstider',
-    contact: 'Kontakt os',
-    gallery: 'Billedgalleri'
-}
-
-function createDefaultHours() {
-    const days = [
-        'Mandag',
-        'Tirsdag',
-        'Onsdag',
-        'Torsdag',
-        'Fredag',
-        'Lørdag',
-        'Søndag'
-    ]
-
-    return days.map(name => ({
-        name,
-        open: '10:00',
-        close: '17:00',
-        closed: name === 'Søndag'
-    }))
-}
-
-function createDefaultContact() {
-    return {
-        storeName: '',
-        address: '',
-        postalCode: '',
-        city: '',
-        phone: '',
-        email: ''
-    }
-}
-
-function createDefaultImageSettings() {
-    return {
-        desktop: {
-            x: 50,
-            y: 50,
-            zoom: 100
-        },
-        mobile: null
-    }
-}
+import {
+    getPageFieldErrors,
+    getPageRequestError
+} from '~/utils/pageValidation.js'
 
 // ========================================
-// KLARGØRING AF MODULDATA
+// SIDEOVERSIGT
 // ========================================
 
-function normalizeGalleryImages(images) {
-    if (!Array.isArray(images)) return []
-
-    return images.map(image => {
-        if (typeof image === 'string') {
-            return {
-                id: crypto.randomUUID(),
-                url: image,
-                alt: ''
-            }
-        }
-
-        return {
-            id: image.id || crypto.randomUUID(),
-            url: image.url ?? '',
-            alt: image.alt ?? ''
-        }
+export async function useAdminPagesList() {
+    const {
+        data: pages,
+        pending,
+        error,
+        refresh
+    } = await useFetch('/api/admin/pages', {
+        default: () => []
     })
-}
-
-function normalizeImageSettings(settings) {
-    const defaults = createDefaultImageSettings()
 
     return {
-        desktop: {
-            ...defaults.desktop,
-            ...(settings?.desktop ?? {})
-        },
-        mobile: settings?.mobile
-            ? {
-                ...defaults.desktop,
-                ...settings.mobile
-            }
-            : null
+        pages,
+        pending,
+        error,
+        refresh
     }
-}
-
-function normalizeSection(section) {
-    const result = {
-        ...section,
-        title: section.title ?? '',
-        text: section.text ?? '',
-        image: section.image ?? '',
-        imagePosition: section.imagePosition ?? 'left'
-    }
-
-    // Hero og billede/tekst
-    if (
-        section.type === 'hero' ||
-        section.type === 'imageText'
-    ) {
-        result.imageSettings = normalizeImageSettings(
-            section.imageSettings
-        )
-    }
-
-    // Åbningstider
-    if (section.type === 'openingHours') {
-        result.hours = section.hours ?? createDefaultHours()
-    }
-
-    // Kontakt
-    if (section.type === 'contact') {
-        result.contact = {
-            ...createDefaultContact(),
-            ...(section.contact ?? {})
-        }
-    }
-
-    // Billedgalleri
-    if (section.type === 'gallery') {
-        result.images = normalizeGalleryImages(section.images)
-        result.galleryLayout =
-            section.galleryLayout ?? 'grid'
-        result.galleryColumns =
-            section.galleryColumns ?? 3
-    }
-
-    // Eksisterende designvalg bevares
-    if (section.design) {
-        result.design = {
-            ...section.design
-        }
-    }
-
-    return result
 }
 
 // ========================================
-// FÆLLES SIDEEDITOR
+// OPRET NY SIDE
+// ========================================
+
+export function useAdminPageCreate() {
+    const title = ref('')
+    const slug = ref('')
+
+    const isSaving = ref(false)
+    const errorMessage = ref('')
+    const submitted = ref(false)
+
+    const touched = reactive({
+        title: false,
+        slug: false
+    })
+
+    // Kontrollerer felterne løbende
+    const validation = computed(() =>
+        getPageFieldErrors(title.value, slug.value)
+    )
+
+    const titleError = computed(() => {
+        if (
+            !submitted.value &&
+            !touched.title &&
+            !title.value
+        ) {
+            return ''
+        }
+
+        return validation.value.title
+    })
+
+    const slugError = computed(() => {
+        if (
+            !submitted.value &&
+            !touched.slug &&
+            !slug.value
+        ) {
+            return ''
+        }
+
+        return validation.value.slug
+    })
+
+    function touchTitle() {
+        touched.title = true
+    }
+
+    function touchSlug() {
+        touched.slug = true
+    }
+
+    // Fjerner tidligere fejl, når felterne ændres
+    watch([title, slug], () => {
+        errorMessage.value = ''
+    })
+
+    async function createPage() {
+        if (isSaving.value) return
+
+        submitted.value = true
+        errorMessage.value = ''
+
+        // Stopper før API-kaldet ved ugyldige felter
+        if (
+            validation.value.title ||
+            validation.value.slug
+        ) {
+            errorMessage.value =
+                'Ret de markerede felter, før du opretter siden.'
+            return
+        }
+
+        isSaving.value = true
+
+        try {
+            await $fetch('/api/admin/pages', {
+                method: 'POST',
+                body: {
+                    title: title.value.trim(),
+                    slug: slug.value.trim()
+                }
+            })
+
+            await navigateTo('/admin/pages')
+        } catch (error) {
+            errorMessage.value =
+                getPageRequestError(error, 'oprettes')
+        } finally {
+            isSaving.value = false
+        }
+    }
+
+    return {
+        title,
+        slug,
+        isSaving,
+        errorMessage,
+        titleError,
+        slugError,
+        touchTitle,
+        touchSlug,
+        createPage
+    }
+}
+
+// ========================================
+// REDIGER EKSISTERENDE SIDE
 // ========================================
 
 export async function useAdminPageEditor(pageId) {
-
-    // Henter siden fra det eksisterende API
     const {
         data: page,
         status,
         error
-    } = await useFetch(`/api/admin/pages/${pageId}`)
+    } = await useFetch(
+        `/api/admin/pages/${pageId}`
+    )
 
     // Sideoplysninger
     const title = ref('')
     const slug = ref('')
     const showInNavigation = ref(false)
 
-    // Indholdsmoduler
+    // Moduler
     const sections = ref([])
     const expandedSections = ref([])
     const selectedSectionId = ref(null)
@@ -179,6 +176,50 @@ export async function useAdminPageEditor(pageId) {
     const hasUnsavedChanges = ref(false)
     const errorMessage = ref('')
     const successMessage = ref('')
+
+    // NYT: Feltvalidering i sideeditoren
+    const submitted = ref(false)
+
+    const touched = reactive({
+        title: false,
+        slug: false
+    })
+
+    const validation = computed(() =>
+        getPageFieldErrors(title.value, slug.value)
+    )
+
+    const titleError = computed(() => {
+        if (
+            !submitted.value &&
+            !touched.title &&
+            !title.value
+        ) {
+            return ''
+        }
+
+        return validation.value.title
+    })
+
+    const slugError = computed(() => {
+        if (
+            !submitted.value &&
+            !touched.slug &&
+            !slug.value
+        ) {
+            return ''
+        }
+
+        return validation.value.slug
+    })
+
+    function touchTitle() {
+        touched.title = true
+    }
+
+    function touchSlug() {
+        touched.slug = true
+    }
 
     // ====================================
     // INDLÆSNING
@@ -197,13 +238,18 @@ export async function useAdminPageEditor(pageId) {
 
         expandedSections.value = []
         selectedSectionId.value = null
-        hasUnsavedChanges.value = false
 
+        hasUnsavedChanges.value = false
         errorMessage.value = ''
         successMessage.value = ''
+
+        // Nulstiller validering ved indlæsning
+        submitted.value = false
+        touched.title = false
+        touched.slug = false
     }, { immediate: true })
 
-    // Registrerer ændringer i editoren
+    // Holder øje med ændringer i sidens indhold
     watch(
         [title, slug, showInNavigation, sections],
         () => {
@@ -212,6 +258,11 @@ export async function useAdminPageEditor(pageId) {
         },
         { deep: true }
     )
+
+    // Fjerner gamle fejl ved ændringer i felterne
+    watch([title, slug], () => {
+        errorMessage.value = ''
+    })
 
     // ====================================
     // MODULHÅNDTERING
@@ -238,7 +289,7 @@ export async function useAdminPageEditor(pageId) {
         selectedSectionId.value = id
     }
 
-    // Åbner modulet fra live preview
+    // Klik på et modul i live preview
     function selectPreviewSection(id) {
         selectedSectionId.value = id
 
@@ -256,7 +307,7 @@ export async function useAdminPageEditor(pageId) {
         })
     }
 
-    // Tilføjer et nyt modul
+    // Tilføjer nyt modul med fælles standardværdier
     function handleSectionSelect(type) {
         if (sections.value.length >= 50) {
             errorMessage.value =
@@ -264,23 +315,14 @@ export async function useAdminPageEditor(pageId) {
             return
         }
 
-        if (!sectionLabels[type]) {
-            errorMessage.value =
-                'Ukendt modultype.'
+        const newSection = createSection(type)
+
+        if (!newSection) {
+            errorMessage.value = 'Ukendt modultype.'
             return
         }
 
-        const newSection = normalizeSection({
-            id: crypto.randomUUID(),
-            type,
-            title: defaultTitles[type] ?? '',
-            text: '',
-            image: '',
-            imagePosition: 'left'
-        })
-
         sections.value.push(newSection)
-
         expandedSections.value.push(newSection.id)
         selectedSectionId.value = newSection.id
 
@@ -320,22 +362,34 @@ export async function useAdminPageEditor(pageId) {
         sections.value.splice(target, 0, moved)
     }
 
-    // Bruges ved drag-and-drop
+    // Registrerer ændringer fra drag-and-drop
     function handleReorder() {
         hasUnsavedChanges.value = true
         successMessage.value = ''
     }
 
     // ====================================
-    // GEMNING
+    // GEM SIDE
     // ====================================
 
     async function savePage() {
         if (isSaving.value) return
 
-        isSaving.value = true
+        submitted.value = true
         errorMessage.value = ''
         successMessage.value = ''
+
+        // NYT: Valider inden gemning
+        if (
+            validation.value.title ||
+            validation.value.slug
+        ) {
+            errorMessage.value =
+                'Ret de markerede felter, før du gemmer siden.'
+            return
+        }
+
+        isSaving.value = true
 
         try {
             await $fetch(
@@ -343,8 +397,8 @@ export async function useAdminPageEditor(pageId) {
                 {
                     method: 'PATCH',
                     body: {
-                        title: title.value,
-                        slug: slug.value,
+                        title: title.value.trim(),
+                        slug: slug.value.trim(),
                         showInNavigation:
                             showInNavigation.value,
                         sections: sections.value
@@ -353,27 +407,18 @@ export async function useAdminPageEditor(pageId) {
             )
 
             hasUnsavedChanges.value = false
-            successMessage.value =
-                'Siden er gemt!'
-
+            successMessage.value = 'Siden er gemt!'
         } catch (error) {
-            const statusCode =
-                error.statusCode ??
-                error.response?.status
-
             errorMessage.value =
-                statusCode === 409
-                    ? 'Denne URL bruges allerede.'
-                    : error.data?.statusMessage ||
-                    'Siden kunne ikke gemmes.'
-
+                getPageRequestError(error, 'gemmes')
         } finally {
             isSaving.value = false
         }
     }
 
-    // Export
-  
+    // ====================================
+    // TILGÆNGELIGT FOR VUE-SIDEN
+    // ====================================
 
     return {
         page,
@@ -393,11 +438,17 @@ export async function useAdminPageEditor(pageId) {
         errorMessage,
         successMessage,
 
+        // Nye valideringsfunktioner
+        titleError,
+        slugError,
+        touchTitle,
+        touchSlug,
+
+        // Eksisterende modulfunktioner
         getSectionLabel,
         isSectionExpanded,
         toggleSection,
         selectPreviewSection,
-
         handleSectionSelect,
         removeSection,
         moveSection,

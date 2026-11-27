@@ -9,7 +9,6 @@
 
     const route = useRoute()
 
-    // Fælles logik til indlæsning, moduler og gemning
     const {
         page,
         status,
@@ -23,6 +22,14 @@
         hasUnsavedChanges,
         errorMessage,
         successMessage,
+
+        // Løbende validering
+        titleError,
+        slugError,
+        touchTitle,
+        touchSlug,
+
+        // Modulhåndtering
         isSectionExpanded,
         toggleSection,
         selectPreviewSection,
@@ -81,24 +88,37 @@
                 <h2>Sideoplysninger</h2>
 
                 <div class="settings-grid">
+                    <!-- TITEL MED VALIDERING -->
                     <MoleculesFormField id="page-title"
                                         label="Sidens titel"
+                                        :error="titleError"
                                         required
-                                        v-slot="{ id, describedBy }">
+                                        v-slot="{ id, describedBy, invalid }">
                         <AtomsBaseInput :id="id"
                                         v-model="title"
+                                        :invalid="invalid"
                                         :aria-describedby="describedBy"
-                                        required />
+                                        :disabled="isSaving"
+                                        maxlength="201"
+                                        required
+                                        @blur="touchTitle" />
                     </MoleculesFormField>
 
+                    <!-- URL MED VALIDERING -->
                     <MoleculesFormField id="page-slug"
                                         label="URL (slug)"
+                                        hint="Brug små bogstaver, tal og bindestreger, f.eks. om-os."
+                                        :error="slugError"
                                         required
-                                        v-slot="{ id, describedBy }">
+                                        v-slot="{ id, describedBy, invalid }">
                         <AtomsBaseInput :id="id"
                                         v-model="slug"
+                                        :invalid="invalid"
                                         :aria-describedby="describedBy"
-                                        required />
+                                        :disabled="isSaving"
+                                        maxlength="201"
+                                        required
+                                        @blur="touchSlug" />
                     </MoleculesFormField>
                 </div>
 
@@ -115,7 +135,6 @@
 
             <!-- SIDEEDITOR -->
             <div class="editor-layout">
-                <!-- VENSTRE PANEL -->
                 <aside class="editor-panel">
                     <h2>Indholdsmoduler</h2>
 
@@ -141,9 +160,7 @@
                                     :aria-expanded="
                                     isSectionExpanded(section.id)
                                 "
-                                    :aria-controls="
-                                    `content-${section.id}`
-                                "
+                                    :aria-controls="`content-${section.id}`"
                                     @click="toggleSection(section.id)">
                                 <span class="section-index">
                                     {{ index + 1 }}.
@@ -206,9 +223,7 @@
                 <div class="preview-panel">
                     <div class="preview-heading">
                         <h2>Live preview</h2>
-                        <span>
-                            Træk i ⠿ for at flytte moduler
-                        </span>
+                        <span>Træk i ⠿ for at flytte moduler</span>
                     </div>
 
                     <div class="preview-container">
