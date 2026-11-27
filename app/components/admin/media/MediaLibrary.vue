@@ -17,6 +17,7 @@
 
     const isOpen = ref(false)
     const selectedIds = ref([])
+    const selectionError = ref('')
 
     const {
         data: images,
@@ -29,21 +30,29 @@
         default: () => []
     })
 
+    // Rydder valg og fejl, når biblioteket lukkes.
     watch(isOpen, open => {
-        if (!open) selectedIds.value = []
+        if (!open) {
+            selectedIds.value = []
+            selectionError.value = ''
+        }
     })
+
+    async function loadImages() {
+        selectionError.value = ''
+        await refresh()
+    }
 
     async function toggleLibrary() {
         isOpen.value = !isOpen.value
 
         if (isOpen.value) {
-            await refresh()
+            await loadImages()
         }
     }
 
     function selectImage(image) {
         if (!props.multiple) {
-            // Bevarer den eksisterende billedvælgers funktion
             emit('select', image.url)
             isOpen.value = false
             return
@@ -55,17 +64,30 @@
             selectedIds.value = selectedIds.value.filter(
                 id => id !== image.id
             )
+
+            selectionError.value = ''
             return
         }
 
         if (selectedIds.value.length >= props.maxSelection) {
+            selectionError.value =
+                props.maxSelection === 0
+                    ? 'Der er ikke plads til flere billeder i galleriet.'
+                    : `Du kan højst vælge ${props.maxSelection} billeder ad gangen.`
             return
         }
 
         selectedIds.value.push(image.id)
+        selectionError.value = ''
     }
 
     function confirmSelection() {
+        if (selectedIds.value.length === 0) {
+            selectionError.value =
+                'Vælg mindst ét billede først.'
+            return
+        }
+
         const selectedImages = images.value
             .filter(image => selectedIds.value.includes(image.id))
             .map(image => ({
@@ -93,6 +115,7 @@
             <div class="library-header">
                 <div>
                     <h3>Mediebibliotek</h3>
+
                     <p v-if="multiple">
                         Vælg de billeder, du vil tilføje.
                     </p>
@@ -100,69 +123,85 @@
 
                 <AtomsBaseButton variant="secondary"
                                  :disabled="status === 'pending'"
-                                 @click="refresh()">
-                    Opdater
+                                 @click="loadImages">
+                    {{
+                        status === 'pending'
+                            ? 'Henter...'
+                            : 'Opdater'
+                    }}
                 </AtomsBaseButton>
             </div>
 
-            <p v-if="status === 'pending'">
+            <p v-if="status === 'pending'"
+               role="status">
                 Henter billeder...
             </p>
 
             <MoleculesAlertMessage v-else-if="error"
                                    variant="error">
-                Billederne kunne ikke hentes.
+                Mediebiblioteket kunne ikke hentes.
+                Kontrollér forbindelsen og prøv at
+                klikke på Opdater. Hvis problemet
+                fortsætter, kan din administratorsession
+                være udløbet.
             </MoleculesAlertMessage>
 
             <p v-else-if="images.length === 0">
                 Der er endnu ikke uploadet billeder.
             </p>
 
-            <div v-else class="image-grid">
-                <button v-for="image in images"
-                        :key="image.id"
-                        type="button"
-                        class="image-card"
-                        :class="{
-                        'image-card--selected':
-                            selectedIds.includes(image.id)
-                    }"
-                        :title="image.filename"
-                        :aria-pressed="
-                        multiple
-                            ? selectedIds.includes(image.id)
-                            : undefined
-                    "
-                        @click="selectImage(image)">
-                    <img :src="image.url"
-                         :alt="image.filename"
-                         loading="lazy" />
+            <template v-else>
+                <MoleculesAlertMessage v-if="selectionError"
+                                       variant="error">
+                    {{ selectionError }}
+                </MoleculesAlertMessage>
 
-                    <span class="image-name">
-                        {{ image.filename }}
-                    </span>
-
-                    <span v-if="
-                            multiple &&
-                            selectedIds.includes(image.id)
+                <div class="image-grid">
+                    <button v-for="image in images"
+                            :key="image.id"
+                            type="button"
+                            class="image-card"
+                            :class="{
+                            'image-card--selected':
+                                selectedIds.includes(image.id)
+                        }"
+                            :title="image.filename"
+                            :aria-pressed="
+                            multiple
+                                ? selectedIds.includes(image.id)
+                                : undefined
                         "
-                          class="selected-indicator">
-                        ✓
+                            @click="selectImage(image)">
+                        <img :src="image.url"
+                             :alt="image.filename"
+                             loading="lazy" />
+
+                        <span class="image-name">
+                            {{ image.filename }}
+                        </span>
+
+                        <span v-if="
+                                multiple &&
+                                selectedIds.includes(image.id)
+                            "
+                              class="selected-indicator">
+                            ✓
+                        </span>
+                    </button>
+                </div>
+
+                <div v-if="multiple" class="library-footer">
+                    <span>
+                        {{ selectedIds.length }} valgt
                     </span>
-                </button>
-            </div>
 
-            <div v-if="multiple" class="library-footer">
-                <span>
-                    {{ selectedIds.length }} valgt
-                </span>
-
-                <AtomsBaseButton variant="primary"
-                                 :disabled="selectedIds.length === 0"
-                                 @click="confirmSelection">
-                    Tilføj {{ selectedIds.length }} billeder
-                </AtomsBaseButton>
-            </div>
+                    <AtomsBaseButton variant="primary"
+                                     :disabled="selectedIds.length === 0"
+                                     @click="confirmSelection">
+                        Tilføj {{ selectedIds.length }} billeder
+                    </AtomsBaseButton>
+                </div>
+            </template>
         </div>
     </div>
 </template>
