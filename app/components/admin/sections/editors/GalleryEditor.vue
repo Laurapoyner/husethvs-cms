@@ -1,5 +1,7 @@
 
 <script setup>
+import AdminMultiImagePicker from '~/components/admin/media/MultiImagePicker.vue'
+
     import { computed } from 'vue'
     import draggable from 'vuedraggable'
 
@@ -26,7 +28,7 @@
         { value: 'grid', label: 'Billedgitter' },
         {
             value: 'masonry',
-            label: 'Forskellige billedhøjder'
+            label: 'Forskellige billedhÃ¸jder'
         }
     ]
 
@@ -36,7 +38,7 @@
         { value: 4, label: '4 kolonner' }
     ]
 
-    // Tilføjer flere billeder i én handling
+    // TilfÃ¸jer flere billeder i Ã©n handling
     function addImages(newImages) {
         if (!Array.isArray(props.section.images)) {
             props.section.images = []
@@ -91,7 +93,7 @@
             </label>
 
             <label class="field">
-                Antal kolonner på computer
+                Antal kolonner pÃ¥ computer
 
                 <select v-model.number="section.galleryColumns"
                         class="field-select">
@@ -110,7 +112,7 @@
         </div>
 
         <p v-if="images.length === 0" class="empty-message">
-            Galleriet er tomt. Tilføj billeder nedenfor.
+            Galleriet er tomt. TilfÃ¸j billeder nedenfor.
         </p>
 
         <draggable v-if="images.length > 0"
@@ -124,9 +126,9 @@
                     <button type="button"
                             class="drag-handle"
                             :aria-label="
-                            `Træk billede ${index + 1}`
+                            `TrÃ¦k billede ${index + 1}`
                         "
-                            title="Træk for at ændre rækkefølge">
+                            title="TrÃ¦k for at Ã¦ndre rÃ¦kkefÃ¸lge">
                         <svg viewBox="0 0 24 24"
                              aria-hidden="true"
                              fill="currentColor">
@@ -187,7 +189,7 @@
         </draggable>
 
         <div class="add-image-section">
-            <strong>Tilføj billeder</strong>
+            <strong>TilfÃ¸j billeder</strong>
 
             <AdminMultiImagePicker v-if="remainingImages > 0"
                                    :max-files="remainingImages"
@@ -195,13 +197,13 @@
 
             <p v-else class="limit-message">
                 Galleriet indeholder det maksimale antal
-                billeder. Fjern et billede for at tilføje flere.
+                billeder. Fjern et billede for at tilfÃ¸je flere.
             </p>
         </div>
 
         <p class="help-text">
-            Træk billederne for at ændre rækkefølgen.
-            Husk at gemme siden efter ændringer.
+            TrÃ¦k billederne for at Ã¦ndre rÃ¦kkefÃ¸lgen.
+            Husk at gemme siden efter Ã¦ndringer.
         </p>
     </div>
 </template>

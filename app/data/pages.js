@@ -1,6 +1,8 @@
 
-// Midlertidige data til udvikling af CMS'et
-// Senere bliver siderne gemt i MongoDB
+//
+// Midlertidige data til udvikling af CMS'et.
+// De offentlige sider skal senere bruge MongoDB.
+//
 
 export const pages = [
     {
@@ -9,16 +11,13 @@ export const pages = [
         slug: '',
         showInNavigation: true,
 
-
-        // Publicering (implementeres i Sprint 3)
+        // Publicering implementeres senere
         status: 'draft',
 
-        // SEO-oplysninger (implementeres i Sprint 3)
         seo: {
             title: 'HUSET Men & Women | Hvide Sande',
             description: 'Mode til mænd og kvinder i Hvide Sande.'
         },
-
 
         sections: [
             {
@@ -28,7 +27,6 @@ export const pages = [
                 text: 'Mode og inspiration i Hvide Sande',
                 image: '/images/hero.jpg'
             },
-
             {
                 id: 'image-text-1',
                 type: 'imageText',
@@ -37,7 +35,6 @@ export const pages = [
                 image: '/images/hero.jpg',
                 imagePosition: 'right'
             },
-
             {
                 id: 'text-1',
                 type: 'text',
@@ -47,8 +44,6 @@ export const pages = [
         ]
     },
     {
-       
-{
         id: 'about',
         title: 'Om os',
         slug: 'om-os',
@@ -62,7 +57,6 @@ export const pages = [
 
         sections: []
     },
-
     {
         id: 'contact',
         title: 'Kontakt',
@@ -77,5 +71,4 @@ export const pages = [
 
         sections: []
     }
-
 ]

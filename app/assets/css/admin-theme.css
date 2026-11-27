@@ -145,3 +145,133 @@
   .admin-layout :where(.base-button, .base-input, .base-select) { min-height: 48px; }
   .admin-layout .page-settings { padding: 16px; }
 }
+
+
+/* Live preview: stabil styling, også når preview-komponenten ligger i en undermappe.
+   Bevidst afgrænset til admin-layoutet og preview-editoren. */
+.admin-layout .preview-editor { width: 100%; }
+.admin-layout .preview-editor .preview-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px;
+  background: var(--huset-bg);
+  border-bottom: 1px solid var(--huset-border);
+}
+.admin-layout .preview-editor .device-buttons {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px;
+  background: var(--huset-soft);
+  border: 1px solid var(--huset-border);
+  border-radius: 16px;
+}
+.admin-layout .preview-editor .device-buttons > button {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--huset-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background-color .15s ease, color .15s ease;
+}
+.admin-layout .preview-editor .device-buttons > button.active,
+.admin-layout .preview-editor .device-buttons > button[aria-pressed="true"] {
+  background: var(--huset-dark);
+  color: #fff;
+  font-weight: 800;
+}
+.admin-layout .preview-editor .device-buttons > button:not(.active):hover {
+  background: var(--huset-surface);
+  color: var(--huset-text);
+}
+.admin-layout .preview-editor .toolbar-hint {
+  font-size: 12px;
+  color: var(--huset-muted);
+}
+.admin-layout .preview-editor .preview-stage {
+  padding: 12px;
+  overflow-x: auto;
+  background: var(--huset-soft);
+}
+.admin-layout .preview-editor .page-preview {
+  width: 100%;
+  min-width: 0;
+  margin: 0 auto;
+  background: white;
+  box-shadow: 0 2px 12px rgba(0,0,0,.06);
+}
+.admin-layout .preview-editor .page-preview.page-preview--mobile {
+  width: 375px;
+  max-width: 100%;
+}
+.admin-layout .preview-editor .image-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 16px;
+  background: var(--huset-bg);
+  border-bottom: 1px solid var(--huset-border);
+}
+.admin-layout .preview-editor .toolbar-top,
+.admin-layout .preview-editor .zoom-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.admin-layout .preview-editor .toolbar-top { justify-content: space-between; }
+.admin-layout .preview-editor .zoom-row input { flex: 1; min-width: 110px; accent-color: var(--huset-dark); }
+.admin-layout .preview-editor .small-button {
+  padding: 7px 12px;
+  border: 1px solid var(--huset-border);
+  border-radius: 12px;
+  background: white;
+  color: var(--huset-text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.admin-layout .preview-editor .small-button:disabled { opacity: .5; cursor: not-allowed; }
+.admin-layout .preview-editor .toolbar-help { margin: 0; font-size: 12px; color: var(--huset-muted); }
+.admin-layout .preview-editor .preview-section { position: relative; outline: 2px solid transparent; outline-offset: -2px; }
+.admin-layout .preview-editor .preview-section:hover,
+.admin-layout .preview-editor .preview-section:focus-within { outline-color: #444; }
+.admin-layout .preview-editor .preview-section--selected { outline: 3px solid var(--huset-dark); outline-offset: -3px; }
+.admin-layout .preview-editor .drag-handle {
+  position: absolute;
+  z-index: 20;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 1px solid white;
+  border-radius: 10px;
+  background: var(--huset-dark);
+  color: white;
+  font-size: 24px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+@media (max-width: 600px) {
+  .admin-layout .preview-editor .preview-stage { padding: 8px; }
+  .admin-layout .preview-editor .drag-handle { top: 8px; right: 8px; }
+}

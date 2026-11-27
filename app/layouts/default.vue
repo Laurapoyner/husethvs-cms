@@ -1,6 +1,8 @@
 
 
-<script setup>    
+<script setup>
+import SiteNavigation from '~/components/shared/SiteNavigation.vue'
+    
 import { store } from '~/data/store.js'
 
     // Midlertidige menupunkter til test
@@ -26,8 +28,8 @@ import { store } from '~/data/store.js'
 
 
         <footer>
-            <!-- Fælles butiksoplysninger -->
-            <p>© {{ new Date().getFullYear() }} {{ store.name }}</p>
+            <!-- FÃ¦lles butiksoplysninger -->
+            <p>Â© {{ new Date().getFullYear() }} {{ store.name }}</p>
             <p>{{ store.address }}</p>
         </footer>
 

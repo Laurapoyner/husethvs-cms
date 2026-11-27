@@ -1,5 +1,12 @@
 
 <script setup>
+    import { onMounted, onBeforeUnmount } from 'vue'
+    import { onBeforeRouteLeave } from 'vue-router'
+
+    import AdminSectionTypeSelector from '~/components/admin/sections/SectionTypeSelector.vue'
+    import AdminSectionFields from '~/components/admin/sections/SectionFields.vue'
+    import AdminPagePreview from '~/components/admin/preview/PagePreview.vue'
+
     import { useAdminPageEditor } from '~/composables/useAdminPages.js'
 
     definePageMeta({
@@ -23,13 +30,11 @@
         errorMessage,
         successMessage,
 
-        // Løbende validering
         titleError,
         slugError,
         touchTitle,
         touchSlug,
 
-        // Modulhåndtering
         isSectionExpanded,
         toggleSection,
         selectPreviewSection,
@@ -40,6 +45,40 @@
         getSectionLabel,
         savePage
     } = await useAdminPageEditor(route.params.id)
+
+    // Advar ved lukning, genindlæsning eller navigation
+    // væk fra siden, hvis der er ugemte ændringer.
+    function warnBeforeUnload(event) {
+        if (!hasUnsavedChanges.value) return
+
+        event.preventDefault()
+        event.returnValue = ''
+    }
+
+    onMounted(() => {
+        window.addEventListener(
+            'beforeunload',
+            warnBeforeUnload
+        )
+    })
+
+    onBeforeUnmount(() => {
+        window.removeEventListener(
+            'beforeunload',
+            warnBeforeUnload
+        )
+    })
+
+    // Advar ved navigation internt i Nuxt.
+    onBeforeRouteLeave(() => {
+        if (!hasUnsavedChanges.value) {
+            return true
+        }
+
+        return window.confirm(
+            'Du har ændringer, der ikke er gemt. Vil du forlade siden?'
+        )
+    })
 </script>
 
 <template>
@@ -47,14 +86,20 @@
         <header class="page-header">
             <div>
                 <h1>Rediger side</h1>
-                <p>Rediger indhold og se ændringerne direkte.</p>
+                <p>
+                    Rediger indhold og se ændringerne direkte.
+                </p>
             </div>
 
             <AtomsBaseButton v-if="page"
                              variant="primary"
                              :disabled="isSaving"
                              @click="savePage">
-                {{ isSaving ? 'Gemmer...' : 'Gem ændringer' }}
+                {{
+                    isSaving
+                        ? 'Gemmer...'
+                        : 'Gem ændringer'
+                }}
             </AtomsBaseButton>
         </header>
 
@@ -88,7 +133,6 @@
                 <h2>Sideoplysninger</h2>
 
                 <div class="settings-grid">
-                    <!-- TITEL MED VALIDERING -->
                     <MoleculesFormField id="page-title"
                                         label="Sidens titel"
                                         :error="titleError"
@@ -104,7 +148,6 @@
                                         @blur="touchTitle" />
                     </MoleculesFormField>
 
-                    <!-- URL MED VALIDERING -->
                     <MoleculesFormField id="page-slug"
                                         label="URL (slug)"
                                         hint="Brug små bogstaver, tal og bindestreger, f.eks. om-os."
@@ -168,7 +211,11 @@
 
                                 <span class="section-label">
                                     <strong>
-                                        {{ getSectionLabel(section.type) }}
+                                        {{
+                                            getSectionLabel(
+                                                section.type
+                                            )
+                                        }}
                                     </strong>
 
                                     <small v-if="section.title">
@@ -180,7 +227,9 @@
                                      class="section-chevron"
                                      :class="{
                                         'section-chevron--open':
-                                            isSectionExpanded(section.id)
+                                            isSectionExpanded(
+                                                section.id
+                                            )
                                     }"
                                      aria-hidden="true"
                                      fill="none"
@@ -199,7 +248,9 @@
                                                      @click.stop="moveSection(index, -1)" />
 
                                 <AtomsBaseIconButton icon="down"
-                                                     :disabled="index === sections.length - 1"
+                                                     :disabled="
+                                        index === sections.length - 1
+                                    "
                                                      :label="`Flyt modul ${index + 1} ned`"
                                                      @click.stop="moveSection(index, 1)" />
 
@@ -223,7 +274,9 @@
                 <div class="preview-panel">
                     <div class="preview-heading">
                         <h2>Live preview</h2>
-                        <span>Træk i ⠿ for at flytte moduler</span>
+                        <span>
+                            Træk i ⠿ for at flytte moduler
+                        </span>
                     </div>
 
                     <div class="preview-container">

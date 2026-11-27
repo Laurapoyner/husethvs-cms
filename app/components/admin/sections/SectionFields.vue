@@ -1,5 +1,11 @@
 
 <script setup>
+import AdminContactEditor from '~/components/admin/sections/editors/ContactEditor.vue'
+import AdminOpeningHoursEditor from '~/components/admin/sections/editors/OpeningHoursEditor.vue'
+import AdminGalleryEditor from '~/components/admin/sections/editors/GalleryEditor.vue'
+import AdminImagePicker from '~/components/admin/media/ImagePicker.vue'
+import AdminSectionDesignEditor from '~/components/admin/sections/editors/SectionDesignEditor.vue'
+
     defineProps({
         section: {
             type: Object,
@@ -9,7 +15,7 @@
 
     const imagePositions = [
         { value: 'left', label: 'Venstre' },
-        { value: 'right', label: 'Højre' }
+        { value: 'right', label: 'HÃ¸jre' }
     ]
 </script>
 
@@ -44,7 +50,7 @@
         <AdminContactEditor v-if="section.type === 'contact'"
                             :section="section" />
 
-        <!-- ÅBNINGSTIDER -->
+        <!-- Ã…BNINGSTIDER -->
         <AdminOpeningHoursEditor v-if="section.type === 'openingHours'"
                                  :section="section" />
 
@@ -60,7 +66,7 @@
             <AdminImagePicker v-model="section.image" />
 
             <MoleculesFormField :id="`image-${section.id}`"
-                                label="Eller indsæt billed-URL"
+                                label="Eller indsÃ¦t billed-URL"
                                 v-slot="{ id, describedBy }">
                 <AtomsBaseInput :id="id"
                                 v-model="section.image"
@@ -70,12 +76,12 @@
 
             <p v-if="section.image"
                class="image-hint">
-                Vælg modulet i live preview for at
+                VÃ¦lg modulet i live preview for at
                 flytte og zoome billedet.
             </p>
         </template>
 
-        <!-- BILLEDE VENSTRE / HØJRE -->
+        <!-- BILLEDE VENSTRE / HÃ˜JRE -->
         <MoleculesFormField v-if="section.type === 'imageText'"
                             :id="`position-${section.id}`"
                             label="Billedets placering i layoutet"
@@ -86,7 +92,7 @@
                              :aria-describedby="describedBy" />
         </MoleculesFormField>
 
-        <!-- NYT: FÆLLES DESIGNINDSTILLINGER -->
+        <!-- NYT: FÃ†LLES DESIGNINDSTILLINGER -->
         <AdminSectionDesignEditor v-model="section.design" />
     </div>
 </template>

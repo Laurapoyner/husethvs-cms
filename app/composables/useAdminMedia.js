@@ -11,7 +11,7 @@ const maxOriginalSize = 20 * 1024 * 1024
 const maxUploadSize = 5 * 1024 * 1024
 const maxDimension = 1920
 
-// Kontrollerer billedet, inden vi forsøger upload.
+// Kontrollerer billedet før upload.
 export function getImageFileError(file) {
     if (!file) {
         return 'Vælg et billede.'
@@ -32,7 +32,7 @@ export function getImageFileError(file) {
     return ''
 }
 
-// Gør API-fejl forståelige for brugeren.
+// Oversætter API-fejl til forståelige beskeder.
 export function getImageRequestError(error) {
     const status =
         error?.statusCode ??
@@ -74,7 +74,7 @@ export function getImageRequestError(error) {
     return 'Billedet kunne ikke uploades. Kontrollér forbindelsen og prøv igen.'
 }
 
-// Komprimerer og konverterer til WebP.
+// Komprimerer og konverterer billedet til WebP.
 async function optimizeImage(file) {
     let bitmap
 
@@ -111,7 +111,13 @@ async function optimizeImage(file) {
             canvas.height = height
 
             context.clearRect(0, 0, width, height)
-            context.drawImage(bitmap, 0, 0, width, height)
+            context.drawImage(
+                bitmap,
+                0,
+                0,
+                width,
+                height
+            )
 
             const quality = Math.max(
                 0.5,
@@ -119,7 +125,11 @@ async function optimizeImage(file) {
             )
 
             const blob = await new Promise(resolve => {
-                canvas.toBlob(resolve, 'image/webp', quality)
+                canvas.toBlob(
+                    resolve,
+                    'image/webp',
+                    quality
+                )
             })
 
             if (!blob || blob.type !== 'image/webp') {
@@ -146,6 +156,7 @@ async function optimizeImage(file) {
         }
 
         throw new Error('IMAGE_COMPRESSION_FAILED')
+
     } catch (error) {
         if (
             error?.message === 'IMAGE_COMPRESSION_FAILED' ||
@@ -155,12 +166,13 @@ async function optimizeImage(file) {
         }
 
         throw new Error('IMAGE_OPTIMIZATION_FAILED')
+
     } finally {
         bitmap?.close()
     }
 }
 
-// Kan bruges fra alle admin-komponenter.
+// Fælles composable til alle billedvælgere.
 export function useAdminMediaUpload() {
     const isUploading = ref(false)
     const uploadMessage = ref('')
@@ -171,9 +183,8 @@ export function useAdminMediaUpload() {
         uploadMessage.value = ''
     }
 
+    // Upload ét billede og returner URL'en.
     async function uploadImage(file) {
-        // Returnerer en billed-URL ved succes.
-        // Ved fejl kastes en fejl videre til komponenten.
         const validationError = getImageFileError(file)
 
         if (validationError) {
@@ -203,7 +214,7 @@ export function useAdminMediaUpload() {
         return `/api/images/${response.imageId}`
     }
 
-    // Til upload af ét billede.
+    // Bruges, når man uploader ét billede.
     async function uploadSingleImage(file) {
         if (isUploading.value) return null
 
@@ -212,8 +223,22 @@ export function useAdminMediaUpload() {
 
         try {
             const url = await uploadImage(file)
+
             uploadMessage.value = 'Billedet er uploadet!'
+
+            // Genindlæs medier, hvis mediebiblioteket
+            // allerede har en aktiv liste.
+            try {
+                await refreshNuxtData('/api/admin/images')
+            } catch (refreshError) {
+                console.warn(
+                    'Mediebiblioteket kunne ikke opdateres:',
+                    refreshError
+                )
+            }
+
             return url
+
         } catch (error) {
             errorMessage.value =
                 error.userMessage ||
@@ -221,6 +246,7 @@ export function useAdminMediaUpload() {
 
             uploadMessage.value = ''
             return null
+
         } finally {
             isUploading.value = false
         }

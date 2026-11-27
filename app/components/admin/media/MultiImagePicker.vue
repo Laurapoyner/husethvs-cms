@@ -1,6 +1,9 @@
 
 <script setup>
     import { ref } from 'vue'
+
+    import AdminMediaLibrary from '~/components/admin/media/MediaLibrary.vue'
+
     import {
         useAdminMediaUpload,
         getImageFileError,
@@ -19,10 +22,7 @@
     const fileInput = ref(null)
     const isDragging = ref(false)
 
-    const {
-        isUploading,
-        uploadImage
-    } = useAdminMediaUpload()
+    const { isUploading, uploadImage } = useAdminMediaUpload()
 
     const uploadProgress = ref('')
     const errorMessage = ref('')
@@ -62,7 +62,7 @@
                 uploadProgress.value =
                     `Behandler billede ${i + 1} af ${selectedFiles.length}: ${file.name}`
 
-                // Valider filen inden optimering og upload.
+                // Valider hvert billede fÃ¸r upload.
                 const fileError = getImageFileError(file)
 
                 if (fileError) {
@@ -78,19 +78,31 @@
                         url,
                         alt: ''
                     })
+
                 } catch (error) {
                     errors.push(
                         `"${file.name}": ` +
-                        (error.userMessage ||
-                            getImageRequestError(error))
+                        (
+                            error.userMessage ||
+                            getImageRequestError(error)
+                        )
                     )
                 }
             }
 
-            // Gem også de billeder, som lykkedes,
-            // selvom nogle andre billeder fejlede.
+            // Behold ogsÃ¥ dem, der lykkedes,
+            // hvis nogle af billederne fejlede.
             if (uploadedImages.length > 0) {
                 emit('add', uploadedImages)
+
+                try {
+                    await refreshNuxtData('/api/admin/images')
+                } catch (refreshError) {
+                    console.warn(
+                        'Mediebiblioteket kunne ikke opdateres:',
+                        refreshError
+                    )
+                }
             }
 
             uploadProgress.value =
@@ -99,6 +111,7 @@
             if (errors.length > 0) {
                 errorMessage.value = errors.join('\n')
             }
+
         } finally {
             isUploading.value = false
         }
@@ -121,7 +134,11 @@
     }
 
     function handleDragLeave(event) {
-        if (!event.currentTarget.contains(event.relatedTarget)) {
+        if (
+            !event.currentTarget.contains(
+                event.relatedTarget
+            )
+        ) {
             isDragging.value = false
         }
     }
@@ -133,7 +150,7 @@
         await uploadFiles(event.dataTransfer?.files)
     }
 
-    // Bevarer valg af eksisterende billeder.
+    // VÃ¦lger billeder, der allerede er uploadet.
     function selectExistingImages(images) {
         const selectedImages = images
             .slice(0, props.maxFiles)
@@ -174,7 +191,9 @@
                           width="18"
                           height="18"
                           rx="2" />
-                    <circle cx="8.5" cy="8.5" r="1.5" />
+                    <circle cx="8.5"
+                            cy="8.5"
+                            r="1.5" />
                     <path d="m21 15-5-5L5 21" />
                 </svg>
             </div>
@@ -182,7 +201,7 @@
             <strong>Upload billeder</strong>
 
             <p>
-                Træk billeder hertil, eller vælg filer
+                TrÃ¦k billeder hertil, eller vÃ¦lg filer
             </p>
 
             <input ref="fileInput"
@@ -191,18 +210,22 @@
                    multiple
                    class="hidden-input"
                    :disabled="isUploading || maxFiles === 0"
-                   aria-label="Vælg flere billeder"
+                   aria-label="VÃ¦lg flere billeder"
                    @change="handleFileChange" />
 
             <button type="button"
                     class="select-files-button"
                     :disabled="isUploading || maxFiles === 0"
                     @click="openFilePicker">
-                {{ isUploading ? 'Uploader...' : 'Vælg billeder' }}
+                {{
+                    isUploading
+                        ? 'Uploader...'
+                        : 'VÃ¦lg billeder'
+                }}
             </button>
 
             <small>
-                JPG, PNG eller WebP · Maks. 20 MB pr. fil
+                JPG, PNG eller WebP Â· Maks. 20 MB pr. fil
             </small>
         </div>
 

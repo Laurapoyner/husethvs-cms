@@ -1,5 +1,7 @@
 ﻿
 <script setup>
+import SectionRenderer from '~/components/sections/SectionRenderer.vue'
+
     import { ref, computed } from 'vue'
     import Draggable from 'vuedraggable'
 

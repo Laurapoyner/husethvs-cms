@@ -1,5 +1,13 @@
 
 <script setup>
+import SectionDesignFrame from '~/components/sections/SectionDesignFrame.vue'
+import HeroSection from '~/components/sections/HeroSection.vue'
+import ImageTextSection from '~/components/sections/ImageTextSection.vue'
+import TextSection from '~/components/sections/TextSection.vue'
+import OpeningHoursSection from '~/components/sections/OpeningHoursSection.vue'
+import ContactSection from '~/components/sections/ContactSection.vue'
+import GallerySection from '~/components/sections/GallerySection.vue'
+
     defineProps({
         sections: {
             type: Array,
@@ -65,7 +73,7 @@
                      :title="section.title"
                      :text="section.text" />
 
-        <!-- ÅBNINGSTIDER -->
+        <!-- Ã…BNINGSTIDER -->
         <OpeningHoursSection v-else-if="section.type === 'openingHours'"
                              :title="section.title"
                              :text="section.text"

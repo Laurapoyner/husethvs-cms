@@ -1,5 +1,7 @@
 ﻿
 <script setup>
+import StoreInfo from '~/components/shared/StoreInfo.vue'
+
     // Importerer de fælles butiksoplysninger
     import { store } from '~/data/store.js'
 </script>

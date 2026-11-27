@@ -1,5 +1,7 @@
 
 <script setup>
+import AdminMediaLibrary from '~/components/admin/media/MediaLibrary.vue'
+
     import { useAdminMediaUpload } from '~/composables/useAdminMedia.js'
 
     defineProps({
@@ -32,7 +34,7 @@
                 emit('update:modelValue', imageUrl)
             }
         } finally {
-            // Samme fil skal kunne vælges igen efter fejl.
+            // Samme fil skal kunne vÃ¦lges igen efter fejl.
             input.value = ''
         }
     }
@@ -90,7 +92,7 @@
 
         <div v-if="modelValue" class="image-preview">
             <img :src="modelValue"
-                 alt="Forhåndsvisning af valgt billede" />
+                 alt="ForhÃ¥ndsvisning af valgt billede" />
 
             <AtomsBaseButton variant="secondary"
                              :disabled="isUploading"

@@ -1,5 +1,7 @@
 
 <script setup>
+import PositionedImage from '~/components/shared/PositionedImage.vue'
+
     defineProps({
         title: {
             type: String,
