@@ -1,32 +1,23 @@
 
 <script setup>
-import PositionedImage from '~/components/shared/PositionedImage.vue'
+    import PositionedImage from '~/components/shared/PositionedImage.vue'
 
     defineProps({
-        title: {
+        title: { type: String, default: 'HUSET Men & Women' },
+        description: { type: String, default: '' },
+        headingLevel: {
             type: String,
-            default: 'HUSET Men & Women'
+            default: 'h1',
+            validator: value => ['h1', 'h2', 'h3'].includes(value)
         },
-        description: {
-            type: String,
-            default: ''
-        },
-        image: {
-            type: String,
-            default: ''
-        },
+        image: { type: String, default: '' },
+        imageAlt: { type: String, default: '' },
         imageSettings: {
             type: Object,
             default: () => ({})
         },
-        editable: {
-            type: Boolean,
-            default: false
-        },
-        device: {
-            type: String,
-            default: 'auto'
-        }
+        editable: { type: Boolean, default: false },
+        device: { type: String, default: 'auto' }
     })
 
     const emit = defineEmits([
@@ -40,7 +31,7 @@ import PositionedImage from '~/components/shared/PositionedImage.vue'
              :class="{ 'hero--mobile': device === 'mobile' }">
         <PositionedImage v-if="image"
                          :src="image"
-                         :alt="title"
+                         :alt="imageAlt"
                          :model-value="imageSettings"
                          :device="device"
                          :editable="editable"
@@ -52,7 +43,12 @@ import PositionedImage from '~/components/shared/PositionedImage.vue'
         <div class="hero-overlay"></div>
 
         <div class="hero-content">
-            <h1>{{ title }}</h1>
+            <component :is="headingLevel"
+                       v-if="title"
+                       class="hero-heading">
+                {{ title }}
+            </component>
+
             <p v-if="description">{{ description }}</p>
         </div>
     </section>
@@ -89,8 +85,9 @@ import PositionedImage from '~/components/shared/PositionedImage.vue'
         pointer-events: none;
     }
 
-    .hero h1 {
+    .hero-heading {
         font-size: clamp(2rem, 5vw, 4rem);
+        font-weight: 700;
     }
 
     .hero p {
@@ -102,7 +99,7 @@ import PositionedImage from '~/components/shared/PositionedImage.vue'
         padding: 32px 20px;
     }
 
-        .hero--mobile h1 {
+        .hero--mobile .hero-heading {
             font-size: 2rem;
         }
 

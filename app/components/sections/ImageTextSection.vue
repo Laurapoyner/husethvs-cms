@@ -1,20 +1,17 @@
 
 <script setup>
-import PositionedImage from '~/components/shared/PositionedImage.vue'
+    import PositionedImage from '~/components/shared/PositionedImage.vue'
 
     defineProps({
-        title: {
+        title: { type: String, default: '' },
+        text: { type: String, default: '' },
+        headingLevel: {
             type: String,
-            default: ''
+            default: 'h2',
+            validator: value => ['h1', 'h2', 'h3'].includes(value)
         },
-        text: {
-            type: String,
-            default: ''
-        },
-        image: {
-            type: String,
-            default: ''
-        },
+        image: { type: String, default: '' },
+        imageAlt: { type: String, default: '' },
         imagePosition: {
             type: String,
             default: 'left',
@@ -24,14 +21,8 @@ import PositionedImage from '~/components/shared/PositionedImage.vue'
             type: Object,
             default: () => ({})
         },
-        editable: {
-            type: Boolean,
-            default: false
-        },
-        device: {
-            type: String,
-            default: 'auto'
-        }
+        editable: { type: Boolean, default: false },
+        device: { type: String, default: 'auto' }
     })
 
     const emit = defineEmits([
@@ -50,7 +41,7 @@ import PositionedImage from '~/components/shared/PositionedImage.vue'
         <div class="image-container">
             <PositionedImage v-if="image"
                              :src="image"
-                             :alt="title"
+                             :alt="imageAlt"
                              :model-value="imageSettings"
                              :device="device"
                              :editable="editable"
@@ -61,7 +52,12 @@ import PositionedImage from '~/components/shared/PositionedImage.vue'
         </div>
 
         <div class="text-container">
-            <h2>{{ title }}</h2>
+            <component :is="headingLevel"
+                       v-if="title"
+                       class="section-heading">
+                {{ title }}
+            </component>
+
             <p>{{ text }}</p>
         </div>
     </section>
@@ -88,13 +84,15 @@ import PositionedImage from '~/components/shared/PositionedImage.vue'
         min-width: 0;
     }
 
-        .text-container h2 {
-            margin-top: 0;
-        }
+    .section-heading {
+        margin-top: 0;
+        font-size: 1.5em;
+        font-weight: 700;
+    }
 
-        .text-container p {
-            white-space: pre-line;
-        }
+    .text-container p {
+        white-space: pre-line;
+    }
 
     .image-right .image-container {
         order: 2;
@@ -122,8 +120,7 @@ import PositionedImage from '~/components/shared/PositionedImage.vue'
             padding: 24px 16px;
         }
 
-            .image-text:not(.image-text--desktop)
-            .image-container {
+            .image-text:not(.image-text--desktop) .image-container {
                 order: 0;
                 aspect-ratio: 4 / 5;
             }

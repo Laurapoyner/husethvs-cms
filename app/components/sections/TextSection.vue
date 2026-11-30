@@ -1,19 +1,30 @@
 
-<script setup>// Modtager overskrift og tekst via props
-defineProps({
-  title: {
-    type: String,
-    default: ''
-  },
-  text: {
-    type: String,
-    default: ''
-  }
-})</script>
+<script setup>
+    defineProps({
+        title: {
+            type: String,
+            default: ''
+        },
+        text: {
+            type: String,
+            default: ''
+        },
+        headingLevel: {
+            type: String,
+            default: 'h2',
+            validator: value => ['h1', 'h2', 'h3'].includes(value)
+        }
+    })
+</script>
 
 <template>
     <section class="text-section">
-        <h2>{{ title }}</h2>
+        <component :is="headingLevel"
+                   v-if="title"
+                   class="section-heading">
+            {{ title }}
+        </component>
+
         <p>{{ text }}</p>
     </section>
 </template>
@@ -24,5 +35,10 @@ defineProps({
         margin: 0 auto;
         padding: var(--spacing-large);
         text-align: center;
+    }
+
+    .section-heading {
+        font-size: 1.5em;
+        font-weight: 700;
     }
 </style>

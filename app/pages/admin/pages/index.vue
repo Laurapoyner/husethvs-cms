@@ -7,7 +7,6 @@
         middleware: 'admin'
     })
 
-    // Henter siderne via vores fælles composable
     const {
         pages,
         pending,
@@ -20,7 +19,9 @@
         <header class="pages-header">
             <div>
                 <h1>Administrer sider</h1>
-                <p>Se og rediger de sider, der er oprettet i CMS'et.</p>
+                <p>
+                    Opret, rediger og optimér siderne i CMS'et.
+                </p>
             </div>
 
             <NuxtLink to="/admin/pages/create"
@@ -53,23 +54,34 @@
                     <strong>{{ page.title }}</strong>
 
                     <span class="page-meta">
-                        /{{ page.slug }}
+                        {{
+                            page.slug === 'forside'
+                                ? '/'
+                                : `/${page.slug}`
+                        }}
                     </span>
 
                     <span class="page-meta">
                         Status:
                         {{
- page.status === 'published'
-                            ? 'Publiceret'
-                            : 'Kladde'
+                            page.status === 'published'
+                                ? 'Publiceret'
+                                : 'Kladde'
                         }}
                     </span>
                 </div>
 
-                <NuxtLink :to="`/admin/pages/${page._id}`"
-                          class="edit-link">
-                    Rediger
-                </NuxtLink>
+                <div class="page-actions">
+                    <NuxtLink :to="`/admin/pages/${page._id}/seo`"
+                              class="action-link">
+                        SEO
+                    </NuxtLink>
+
+                    <NuxtLink :to="`/admin/pages/${page._id}`"
+                              class="action-link">
+                        Rediger
+                    </NuxtLink>
+                </div>
             </li>
         </ul>
     </section>
@@ -87,52 +99,55 @@
         justify-content: space-between;
         align-items: center;
         flex-wrap: wrap;
-        gap: var(--ui-space-md);
-        margin-bottom: var(--ui-space-lg);
+        gap: 16px;
+        margin-bottom: 24px;
     }
 
         .pages-header h1 {
-            margin-bottom: var(--ui-space-sm);
+            margin-bottom: 8px;
         }
 
         .pages-header p,
         .page-meta {
-            color: var(--ui-muted);
+            color: var(--ui-muted, #72706a);
         }
 
     .create-link,
-    .edit-link {
+    .action-link {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        padding: 12px 18px;
-        border-radius: var(--ui-radius-sm);
-        font-weight: 500;
+        min-height: 44px;
+        padding: 10px 16px;
+        border-radius: 12px;
+        font-weight: 600;
         text-decoration: none;
+        box-sizing: border-box;
     }
 
     .create-link {
-        background: var(--color-primary);
+        background: #242321;
         color: white;
     }
 
-    .edit-link {
-        border: 1px solid var(--ui-border);
-        color: var(--ui-text);
+    .action-link {
+        border: 1px solid var(--ui-border, #dedbd3);
+        background: white;
+        color: var(--ui-text, #191919);
     }
 
         .create-link:hover,
-        .edit-link:hover {
-            opacity: 0.85;
+        .action-link:hover {
+            opacity: .8;
         }
 
     .pages-list {
-        list-style: none;
-        padding: 0;
-        margin: 0;
         display: flex;
         flex-direction: column;
-        gap: var(--ui-space-sm);
+        gap: 8px;
+        padding: 0;
+        margin: 0;
+        list-style: none;
     }
 
     .page-item {
@@ -140,24 +155,30 @@
         align-items: center;
         justify-content: space-between;
         flex-wrap: wrap;
-        gap: var(--ui-space-md);
-        padding: var(--ui-space-md);
-        background: var(--ui-surface);
-        border: 1px solid var(--ui-border);
-        border-radius: var(--ui-radius-md);
+        gap: 16px;
+        padding: 16px;
+        background: var(--ui-surface, white);
+        border: 1px solid var(--ui-border, #dedbd3);
+        border-radius: 18px;
     }
 
     .page-details {
         display: flex;
         flex-direction: column;
-        gap: var(--ui-space-xs);
+        gap: 5px;
         overflow-wrap: anywhere;
     }
 
+    .page-actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
     .empty-state {
-        padding: var(--ui-space-lg);
-        border: 1px solid var(--ui-border);
-        border-radius: var(--ui-radius-md);
-        background: var(--ui-surface);
+        padding: 24px;
+        background: white;
+        border: 1px solid var(--ui-border, #dedbd3);
+        border-radius: 18px;
     }
 </style>

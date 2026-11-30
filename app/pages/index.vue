@@ -1,36 +1,45 @@
 
 <script setup>
-import SectionRenderer from '~/components/sections/SectionRenderer.vue'
+    import SectionRenderer from '~/components/sections/SectionRenderer.vue'
+    import { usePageSeo } from '~/composables/usePageSeo.js'
 
-    // Midlertidige testdata til vores CMS
-    const sections = [
-        {
-            id: 1,
-            type: 'hero',
-            title: 'HUSET Men & Women',
-            text: 'Mode og inspiration i Hvide Sande',
-            image: '/images/hero.png'
-        },
-        {
-            id: 2,
-            type: 'imageText',
-            title: 'Velkommen til HUSET',
-            text: 'Hos HUSET finder du mode til både mænd og kvinder.',
-            image: '/images/hero.png',
-            imagePosition: 'right'
-        },
-        {
-            id: 3,
-            type: 'text',
-            title: 'Besøg os i Hvide Sande',
-            text: 'Vi glæder os til at byde dig velkommen hos HUSET.'
-        }
-    ]</script>
+    const {
+        data: page,
+        error
+    } = await useFetch('/api/pages/forside', {
+        default: () => null
+    })
 
+    // Tilføjer sidens SEO-metadata.
+    usePageSeo(page)
+</script>
 
 <template>
-    <!-- Sender sidens moduler til fælles renderer -->
-    <SectionRenderer :sections="sections" />
+    <SectionRenderer v-if="page"
+                     :sections="page.sections" />
+
+    <section v-else
+             class="home-placeholder">
+        <h1>Velkommen</h1>
+
+        <p>
+            Forsiden er endnu ikke publiceret.
+        </p>
+
+        <p v-if="error" class="notice">
+            Indholdet kunne ikke hentes.
+        </p>
+    </section>
 </template>
 
+<style scoped>
+    .home-placeholder {
+        max-width: 900px;
+        margin: 0 auto;
+        padding: 48px 24px;
+    }
 
+    .notice {
+        color: #72706a;
+    }
+</style>

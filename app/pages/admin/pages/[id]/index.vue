@@ -6,6 +6,7 @@
     import AdminSectionTypeSelector from '~/components/admin/sections/SectionTypeSelector.vue'
     import AdminSectionFields from '~/components/admin/sections/SectionFields.vue'
     import AdminPagePreview from '~/components/admin/preview/PagePreview.vue'
+    import AdminPagePublication from '~/components/admin/pages/PagePublication.vue'
 
     import { useAdminPageEditor } from '~/composables/useAdminPages.js'
 
@@ -20,11 +21,14 @@
         page,
         status,
         error,
+
         title,
         slug,
         showInNavigation,
+
         sections,
         selectedSectionId,
+
         isSaving,
         hasUnsavedChanges,
         errorMessage,
@@ -46,8 +50,12 @@
         savePage
     } = await useAdminPageEditor(route.params.id)
 
-    // Advar ved lukning, genindlæsning eller navigation
-    // væk fra siden, hvis der er ugemte ændringer.
+    // =====================================
+    // ADVARSEL OM UGEMTE ÆNDRINGER
+    // =====================================
+
+    // Browserens egen advarsel ved genindlæsning
+    // eller lukning af fanen.
     function warnBeforeUnload(event) {
         if (!hasUnsavedChanges.value) return
 
@@ -69,7 +77,7 @@
         )
     })
 
-    // Advar ved navigation internt i Nuxt.
+    // Advarsel ved navigation internt i Nuxt.
     onBeforeRouteLeave(() => {
         if (!hasUnsavedChanges.value) {
             return true
@@ -79,13 +87,27 @@
             'Du har ændringer, der ikke er gemt. Vil du forlade siden?'
         )
     })
+
+    // =====================================
+    // PUBLICERING
+    // =====================================
+
+    // Opdaterer den indlæste sides status efter
+    // en vellykket publicering eller afpublicering.
+    function updatePublicationStatus(newStatus) {
+        if (!page.value) return
+
+        page.value.status = newStatus
+    }
 </script>
 
 <template>
     <section class="edit-page">
+        <!-- HEADER -->
         <header class="page-header">
             <div>
                 <h1>Rediger side</h1>
+
                 <p>
                     Rediger indhold og se ændringerne direkte.
                 </p>
@@ -103,6 +125,7 @@
             </AtomsBaseButton>
         </header>
 
+        <!-- INDLÆSNING -->
         <p v-if="status === 'pending'">
             Henter siden...
         </p>
@@ -113,16 +136,19 @@
         </MoleculesAlertMessage>
 
         <template v-else-if="page">
+            <!-- UGEMTE ÆNDRINGER -->
             <p v-if="hasUnsavedChanges"
                class="unsaved-message">
                 Du har ændringer, der ikke er gemt.
             </p>
 
+            <!-- FEJLBESKED -->
             <MoleculesAlertMessage v-if="errorMessage"
                                    variant="error">
                 {{ errorMessage }}
             </MoleculesAlertMessage>
 
+            <!-- SUCCESBESKED -->
             <MoleculesAlertMessage v-if="successMessage"
                                    variant="success">
                 {{ successMessage }}
@@ -133,6 +159,7 @@
                 <h2>Sideoplysninger</h2>
 
                 <div class="settings-grid">
+                    <!-- TITEL -->
                     <MoleculesFormField id="page-title"
                                         label="Sidens titel"
                                         :error="titleError"
@@ -148,6 +175,7 @@
                                         @blur="touchTitle" />
                     </MoleculesFormField>
 
+                    <!-- URL -->
                     <MoleculesFormField id="page-slug"
                                         label="URL (slug)"
                                         hint="Brug små bogstaver, tal og bindestreger, f.eks. om-os."
@@ -167,23 +195,27 @@
 
                 <label class="checkbox-label">
                     <AtomsBaseCheckbox v-model="showInNavigation" />
+
                     Vis siden i navigationen
                 </label>
-
-                <p class="page-status">
-                    <strong>Status:</strong>
-                    {{ page.status }}
-                </p>
             </div>
+
+            <!-- NY PUBLICERINGSKOMPONENT -->
+            <AdminPagePublication :page-id="String(route.params.id)"
+                                  :status="page.status"
+                                  :slug="slug"
+                                  :has-unsaved-changes="hasUnsavedChanges"
+                                  @update:status="updatePublicationStatus" />
 
             <!-- SIDEEDITOR -->
             <div class="editor-layout">
+                <!-- REDIGERING AF MODULER -->
                 <aside class="editor-panel">
                     <h2>Indholdsmoduler</h2>
 
                     <AdminSectionTypeSelector @select="handleSectionSelect" />
 
-                    <p v-if="!sections.length"
+                    <p v-if="sections.length === 0"
                        class="empty-message">
                         Siden har endnu ingen indholdsmoduler.
                     </p>
@@ -227,9 +259,7 @@
                                      class="section-chevron"
                                      :class="{
                                         'section-chevron--open':
-                                            isSectionExpanded(
-                                                section.id
-                                            )
+                                            isSectionExpanded(section.id)
                                     }"
                                      aria-hidden="true"
                                      fill="none"
@@ -241,6 +271,7 @@
                                 </svg>
                             </button>
 
+                            <!-- FLYT OG SLET -->
                             <div class="section-actions">
                                 <AtomsBaseIconButton icon="up"
                                                      :disabled="index === 0"
@@ -261,7 +292,7 @@
                             </div>
                         </div>
 
-                        <!-- MODULFELTER -->
+                        <!-- INDHOLD I MODUL -->
                         <div :id="`content-${section.id}`"
                              v-show="isSectionExpanded(section.id)"
                              class="section-content">
@@ -274,6 +305,7 @@
                 <div class="preview-panel">
                     <div class="preview-heading">
                         <h2>Live preview</h2>
+
                         <span>
                             Træk i ⠿ for at flytte moduler
                         </span>
@@ -352,10 +384,6 @@
         align-items: center;
         gap: 8px;
         margin-top: 20px;
-    }
-
-    .page-status {
-        margin-bottom: 0;
     }
 
     .editor-layout {

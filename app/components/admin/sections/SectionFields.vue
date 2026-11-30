@@ -1,10 +1,11 @@
 
 <script setup>
-import AdminContactEditor from '~/components/admin/sections/editors/ContactEditor.vue'
-import AdminOpeningHoursEditor from '~/components/admin/sections/editors/OpeningHoursEditor.vue'
-import AdminGalleryEditor from '~/components/admin/sections/editors/GalleryEditor.vue'
-import AdminImagePicker from '~/components/admin/media/ImagePicker.vue'
-import AdminSectionDesignEditor from '~/components/admin/sections/editors/SectionDesignEditor.vue'
+    import AdminContactEditor from '~/components/admin/sections/editors/ContactEditor.vue'
+    import AdminOpeningHoursEditor from '~/components/admin/sections/editors/OpeningHoursEditor.vue'
+    import AdminGalleryEditor from '~/components/admin/sections/editors/GalleryEditor.vue'
+    import AdminImagePicker from '~/components/admin/media/ImagePicker.vue'
+    import AdminSectionDesignEditor from '~/components/admin/sections/editors/SectionDesignEditor.vue'
+    import AdminImagePositionEditor from '~/components/admin/sections/editors/ImagePositionEditor.vue'
 
     defineProps({
         section: {
@@ -74,10 +75,15 @@ import AdminSectionDesignEditor from '~/components/admin/sections/editors/Sectio
                                 placeholder="https://eksempel.dk/billede.jpg" />
             </MoleculesFormField>
 
+            <!-- BILLEDPLACERING OG ZOOM -->
+            <AdminImagePositionEditor v-if="section.image"
+                                      :image="section.image"
+                                      v-model="section.imageSettings" />
+
             <p v-if="section.image"
                class="image-hint">
-                Vælg modulet i live preview for at
-                flytte og zoome billedet.
+                Du kan justere billedets størrelse og
+                placering her eller direkte i live preview.
             </p>
         </template>
 
@@ -92,7 +98,7 @@ import AdminSectionDesignEditor from '~/components/admin/sections/editors/Sectio
                              :aria-describedby="describedBy" />
         </MoleculesFormField>
 
-        <!-- NYT: FÆLLES DESIGNINDSTILLINGER -->
+        <!-- FÆLLES DESIGNINDSTILLINGER -->
         <AdminSectionDesignEditor v-model="section.design" />
     </div>
 </template>
