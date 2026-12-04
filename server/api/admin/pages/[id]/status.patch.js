@@ -3,8 +3,17 @@ import { ObjectId } from 'mongodb'
 import { getDatabase } from '../../../../utils/mongodb.js'
 import { requireAdmin } from '../../../../utils/requireAdmin.js'
 
-const headingTypes = ['hero', 'imageText', 'text']
-const imageTypes = ['hero', 'imageText']
+// Tilladte publiceringsstatusser.
+const allowedStatuses = ['draft', 'published']
+
+const allowedSectionTypes = [
+    'hero',
+    'imageText',
+    'text',
+    'openingHours',
+    'contact',
+    'gallery'
+]
 
 function badRequest(message) {
     throw createError({
@@ -13,140 +22,64 @@ function badRequest(message) {
     })
 }
 
-function validateText(value, maxLength, field) {
+// Kontrollér siden inden publicering.
+function validatePageForPublishing(page) {
     if (
-        typeof value !== 'string' ||
-        value.length > maxLength
+        typeof page.title !== 'string' ||
+        !page.title.trim() ||
+        page.title.length > 200
     ) {
-        badRequest(`${field} er ugyldigt eller for langt.`)
+        badRequest('Siden skal have en gyldig titel.')
     }
 
-    return value.trim()
-}
-
-function validateSectionSeo(settings, sections) {
     if (
-        !settings ||
-        typeof settings !== 'object' ||
-        Array.isArray(settings)
+        typeof page.slug !== 'string' ||
+        !/^[a-z0-9-]{1,200}$/.test(page.slug)
     ) {
-        badRequest('Ugyldige SEO-indstillinger for moduler.')
+        badRequest('Siden skal have en gyldig URL.')
     }
 
-    const sectionMap = new Map(
-        sections.map(section => [section.id, section])
-    )
+    if (
+        !Array.isArray(page.sections) ||
+        page.sections.length === 0 ||
+        page.sections.length > 50
+    ) {
+        badRequest(
+            'Siden skal have mindst ét gyldigt modul før publicering.'
+        )
+    }
 
-    const cleaned = {}
+    const ids = new Set()
 
-    for (const [sectionId, value] of Object.entries(settings)) {
-        const section = sectionMap.get(sectionId)
-
+    for (const section of page.sections) {
         if (
             !section ||
-            !value ||
-            typeof value !== 'object' ||
-            Array.isArray(value)
+            typeof section !== 'object' ||
+            Array.isArray(section) ||
+            typeof section.id !== 'string' ||
+            !section.id ||
+            !allowedSectionTypes.includes(section.type) ||
+            typeof section.title !== 'string' ||
+            typeof section.text !== 'string'
         ) {
-            badRequest('Et SEO-modul findes ikke længere.')
+            badRequest('Siden indeholder et ugyldigt modul.')
         }
 
-        const result = {}
-
-        if (headingTypes.includes(section.type)) {
-            const headingLevel = value.headingLevel ??
-                section.headingLevel ??
-                (section.type === 'hero' ? 'h1' : 'h2')
-
-            if (!['h1', 'h2', 'h3'].includes(headingLevel)) {
-                badRequest('Ugyldigt overskriftsniveau.')
-            }
-
-            result.headingLevel = headingLevel
+        if (ids.has(section.id)) {
+            badRequest('Siden indeholder dublerede modul-ID’er.')
         }
 
-        if (imageTypes.includes(section.type)) {
-            result.imageAlt = validateText(
-                value.imageAlt ?? section.imageAlt ?? '',
-                200,
-                'Billedets alt-tekst'
-            )
-
-            if (
-                value.decorative !== undefined &&
-                typeof value.decorative !== 'boolean'
-            ) {
-                badRequest('Ugyldig indstilling for dekorativt billede.')
-            }
-
-            result.decorative = value.decorative === true
-        }
-
-        if (section.type === 'gallery') {
-            const images = value.images ?? {}
-
-            if (
-                !images ||
-                typeof images !== 'object' ||
-                Array.isArray(images)
-            ) {
-                badRequest('Ugyldige gallerioplysninger.')
-            }
-
-            const existing = new Map(
-                (section.images || []).map(image => [
-                    image.id,
-                    image
-                ])
-            )
-
-            result.images = {}
-
-            for (const [imageId, imageSettings] of Object.entries(images)) {
-                const image = existing.get(imageId)
-
-                if (
-                    !image ||
-                    !imageSettings ||
-                    typeof imageSettings !== 'object' ||
-                    Array.isArray(imageSettings)
-                ) {
-                    badRequest('Et galleribillede findes ikke længere.')
-                }
-
-                const alt = validateText(
-                    imageSettings.alt ?? image.alt ?? '',
-                    200,
-                    'Galleriets alt-tekst'
-                )
-
-                if (
-                    imageSettings.decorative !== undefined &&
-                    typeof imageSettings.decorative !== 'boolean'
-                ) {
-                    badRequest('Ugyldig billedindstilling.')
-                }
-
-                result.images[imageId] = {
-                    alt,
-                    decorative:
-                        imageSettings.decorative === true
-                }
-            }
-        }
-
-        cleaned[sectionId] = result
+        ids.add(section.id)
     }
-
-    return cleaned
 }
 
 export default defineEventHandler(async event => {
+    // Kun administratorer må ændre publiceringsstatus.
     await requireAdmin(event)
 
     const id = getRouterParam(event, 'id')
 
-    if (!id || !ObjectId.isValid(id)) {
+    if (!id || !/^[a-f0-9]{24}$/i.test(id)) {
         badRequest('Ugyldigt side-ID.')
     }
 
@@ -155,44 +88,17 @@ export default defineEventHandler(async event => {
     if (
         !body ||
         typeof body !== 'object' ||
-        Array.isArray(body)
+        Array.isArray(body) ||
+        !allowedStatuses.includes(body.status)
     ) {
-        badRequest('Ugyldige SEO-oplysninger.')
-    }
-
-    const seo = {
-        title: validateText(
-            body.title, 100, 'SEO-titel'
-        ),
-        description: validateText(
-            body.description, 300, 'Meta description'
-        ),
-        ogTitle: validateText(
-            body.ogTitle, 100, 'Delingstitel'
-        ),
-        ogDescription: validateText(
-            body.ogDescription, 300, 'Delingsbeskrivelse'
-        ),
-        ogImage: validateText(
-            body.ogImage, 2000, 'Delingsbillede'
-        ),
-        noIndex: body.noIndex
-    }
-
-    if (
-        typeof seo.noIndex !== 'boolean' ||
-        (
-            seo.ogImage &&
-            !/^\/api\/images\/[a-f0-9]{24}$/i.test(seo.ogImage)
-        )
-    ) {
-        badRequest('Ugyldigt delingsbillede eller noindex.')
+        badRequest('Ugyldig publiceringsstatus.')
     }
 
     const db = await getDatabase()
     const pages = db.collection('pages')
     const pageId = new ObjectId(id)
 
+    // Hent den eksisterende side.
     const page = await pages.findOne({
         _id: pageId
     })
@@ -204,25 +110,55 @@ export default defineEventHandler(async event => {
         })
     }
 
-    const sectionSeo = validateSectionSeo(
-        body.sectionSeo ?? {},
-        page.sections || []
-    )
+    // Kontroller kun indhold ved publicering.
+    if (body.status === 'published') {
+        validatePageForPublishing(page)
 
-    await pages.updateOne(
+        // En offentlig URL skal være unik.
+        const duplicate = await pages.findOne({
+            _id: { $ne: pageId },
+            slug: page.slug
+        })
+
+        if (duplicate) {
+            throw createError({
+                statusCode: 409,
+                statusMessage:
+                    'URL’en bruges allerede af en anden side.'
+            })
+        }
+    }
+
+    // Vi opdaterer kun publiceringsrelaterede felter.
+    const update = {
+        status: body.status,
+        updatedAt: new Date()
+    }
+
+    // Gem første publiceringstidspunkt.
+    if (
+        body.status === 'published' &&
+        !page.publishedAt
+    ) {
+        update.publishedAt = new Date()
+    }
+
+    const result = await pages.updateOne(
         { _id: pageId },
         {
-            $set: {
-                seo,
-                sectionSeo,
-                updatedAt: new Date()
-            }
+            $set: update
         }
     )
 
+    if (result.matchedCount === 0) {
+        throw createError({
+            statusCode: 404,
+            statusMessage: 'Siden blev ikke fundet.'
+        })
+    }
+
     return {
         success: true,
-        seo,
-        sectionSeo
+        status: body.status
     }
 })

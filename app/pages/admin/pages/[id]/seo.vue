@@ -1,4 +1,4 @@
-
+Ôªø
 <script setup>
     import { reactive, ref, computed, watch } from 'vue'
     import { onBeforeRouteLeave } from 'vue-router'
@@ -35,8 +35,9 @@
     const isSaving = ref(false)
     const errorMessage = ref('')
     const successMessage = ref('')
+    const hasSaved = ref(false)
 
-    // Opretter et snapshot til at registrere ugemte Êndringer.
+    // Registr√©r √¶ndringer i SEO-felterne.
     function snapshot() {
         return JSON.stringify({
             seo: { ...seo },
@@ -44,7 +45,7 @@
         })
     }
 
-    // IndlÊser SEO-oplysninger fra MongoDB.
+    // Indl√¶s eksisterende SEO-data.
     watch(
         page,
         value => {
@@ -56,8 +57,7 @@
                 value.seo || {}
             )
 
-            // Kopierer data uden Vue-proxyer.
-            // UndgÂr DataCloneError fra structuredClone().
+            // Undg√• problemer med reaktive Vue-proxyer.
             sectionSeo.value = JSON.parse(
                 JSON.stringify(value.sectionSeo || {})
             )
@@ -65,27 +65,34 @@
             savedSnapshot.value = snapshot()
             errorMessage.value = ''
             successMessage.value = ''
+            hasSaved.value = false
         },
         { immediate: true }
     )
 
-    // Registrerer Êndringer i bÂde SEO-felter og moduler.
     const hasChanges = computed(() =>
         savedSnapshot.value !== snapshot()
     )
 
-    // Hjemmesidens adresse.
+    // Hjemmesidens URL.
     const baseUrl = (
         useRuntimeConfig().public.siteUrl ||
         useRequestURL().origin
     ).replace(/\/+$/, '')
 
-    // Canonical URL og Google-preview.
-    const previewUrl = computed(() =>
-        `${baseUrl}${page.value?.slug === 'forside'
+    // Offentlig URL til den aktuelle side.
+    const publicPath = computed(() =>
+        page.value?.slug === 'forside'
             ? '/'
-            : '/' + (page.value?.slug || '')
-        }`
+            : `/${page.value?.slug || ''}`
+    )
+
+    const previewUrl = computed(() =>
+        `${baseUrl}${publicPath.value}`
+    )
+
+    const isPublished = computed(() =>
+        page.value?.status === 'published'
     )
 
     const previewTitle = computed(() =>
@@ -99,33 +106,34 @@
         'Der er endnu ikke skrevet en SEO-beskrivelse.'
     )
 
-    // Validerer SEO-felterne f¯r gemning.
+    // Kontroll√©r indtastede SEO-oplysninger.
     function validate() {
         if (seo.title.length > 100) {
-            return 'SEO-titlen mÂ h¯jst vÊre 100 tegn.'
+            return 'SEO-titlen m√• h√∏jst v√¶re 100 tegn.'
         }
 
         if (seo.description.length > 300) {
-            return 'Meta description mÂ h¯jst vÊre 300 tegn.'
+            return 'Meta description m√• h√∏jst v√¶re 300 tegn.'
         }
 
         if (seo.ogTitle.length > 100) {
-            return 'Delingstitlen mÂ h¯jst vÊre 100 tegn.'
+            return 'Delingstitlen m√• h√∏jst v√¶re 100 tegn.'
         }
 
         if (seo.ogDescription.length > 300) {
-            return 'Delingsbeskrivelsen mÂ h¯jst vÊre 300 tegn.'
+            return 'Delingsbeskrivelsen m√• h√∏jst v√¶re 300 tegn.'
         }
 
         return ''
     }
 
-    // Gemmer alle SEO-indstillinger.
+    // Gem SEO-indstillingerne.
     async function saveSeo() {
-        if (isSaving.value) return
+        if (isSaving.value || !hasChanges.value) return
 
         errorMessage.value = ''
         successMessage.value = ''
+        hasSaved.value = false
 
         const validationError = validate()
 
@@ -148,10 +156,11 @@
                 }
             )
 
+            // Brug de v√¶rdier, serveren faktisk har gemt.
             Object.assign(
                 seo,
                 defaults,
-                result.seo
+                result.seo || {}
             )
 
             sectionSeo.value = JSON.parse(
@@ -160,8 +169,10 @@
 
             savedSnapshot.value = snapshot()
 
+            // Vis tydelig bekr√¶ftelse.
+            hasSaved.value = true
             successMessage.value =
-                'Alle SEO-indstillinger er gemt.'
+                'Alle SEO-indstillinger er gemt. Du kan forts√¶tte med at redigere eller g√• tilbage til sider.'
 
         } catch (requestError) {
             const code =
@@ -170,7 +181,7 @@
 
             if (code === 409) {
                 errorMessage.value =
-                    'Sidens moduler er blevet Êndret. GenindlÊs siden, f¯r du gemmer SEO.'
+                    'Sidens moduler er blevet √¶ndret. Genindl√¶s siden, f√∏r du gemmer SEO.'
             } else if (code === 401 || code === 403) {
                 errorMessage.value =
                     'Du mangler administratoradgang.'
@@ -184,14 +195,21 @@
         }
     }
 
-    // Advarer, hvis man forlader siden med ugemte Êndringer.
-    onBeforeRouteLeave(() => {
-        if (!hasChanges.value) {
-            return true
+    // Fjern den gamle succesbesked,
+    // hvis brugeren begynder at redigere igen.
+    watch(hasChanges, changed => {
+        if (changed) {
+            hasSaved.value = false
+            successMessage.value = ''
         }
+    })
+
+    // Beskyt mod at forlade siden med ugemte √¶ndringer.
+    onBeforeRouteLeave(() => {
+        if (!hasChanges.value) return true
 
         return window.confirm(
-            'Du har SEO-Êndringer, der ikke er gemt. Vil du forlade siden?'
+            'Du har SEO-√¶ndringer, der ikke er gemt. Vil du forlade siden?'
         )
     })
 </script>
@@ -207,13 +225,13 @@
                 </p>
             </div>
 
-            <NuxtLink :to="`/admin/pages/${pageId}`"
+            <NuxtLink to="/admin/pages"
                       class="back-link">
-                Tilbage til sideeditor
+                ‚Üê Tilbage til sider
             </NuxtLink>
         </header>
 
-        <!-- INDL∆SNING -->
+        <!-- INDL√ÜSNING -->
         <p v-if="status === 'pending'">
             Henter SEO-oplysninger...
         </p>
@@ -226,13 +244,13 @@
         <form v-else-if="page"
               class="seo-form"
               @submit.prevent="saveSeo">
-            <!-- SÿGERESULTATER -->
+            <!-- S√òGERESULTATER -->
             <section class="seo-card">
-                <h2>Google og s¯gemaskiner</h2>
+                <h2>Google og s√∏gemaskiner</h2>
 
                 <p class="description">
                     Tilpas, hvordan siden beskrives
-                    i s¯geresultater.
+                    i s√∏geresultater.
                 </p>
 
                 <label for="seo-title">
@@ -242,11 +260,11 @@
                 <input id="seo-title"
                        v-model="seo.title"
                        maxlength="100"
-                       placeholder="Damet¯j og herret¯j | HUSET" />
+                       placeholder="Damet√∏j og herret√∏j | HUSET" />
 
                 <small>
                     {{ seo.title.length }} tegn.
-                    Omkring 60 tegn er en vejledende grÊnse.
+                    Omkring 60 tegn er en vejledende gr√¶nse.
                 </small>
 
                 <label for="seo-description">
@@ -264,7 +282,7 @@
                     Omkring 160 tegn er vejledende.
                 </small>
 
-                <h3>ForhÂndsvisning</h3>
+                <h3>Forh√•ndsvisning</h3>
 
                 <div class="search-preview">
                     <small>{{ previewUrl }}</small>
@@ -275,14 +293,14 @@
                 </div>
 
                 <p class="description">
-                    Google kan vÊlge andre tekster
+                    Google kan v√¶lge andre tekster
                     end dem, du angiver her.
                 </p>
             </section>
 
             <!-- SOCIAL DELING -->
             <section class="seo-card">
-                <h2>Deling pÂ sociale medier</h2>
+                <h2>Deling p√• sociale medier</h2>
 
                 <label for="og-title">
                     Delingstitel
@@ -308,7 +326,7 @@
                 </label>
 
                 <p class="description">
-                    Anbefalet format omkring 1200 ◊ 630 pixels.
+                    Anbefalet format omkring 1200 √ó 630 pixels.
                 </p>
 
                 <AdminImagePicker v-model="seo.ogImage" />
@@ -336,8 +354,8 @@
                 <h2>Overskrifter og billeder</h2>
 
                 <p class="description">
-                    VÊlg overskriftsniveauer og
-                    beskriv billederne pÂ siden.
+                    V√¶lg overskriftsniveauer og
+                    beskriv billederne p√• siden.
                 </p>
 
                 <SeoSectionsEditor v-model="sectionSeo"
@@ -352,20 +370,18 @@
                     <input v-model="seo.noIndex"
                            type="checkbox" />
 
-                    Bed s¯gemaskiner om ikke at indeksere siden
+                    Bed s√∏gemaskiner om ikke at indeksere siden
                 </label>
 
                 <p class="description">
                     Canonical URL:
-                    <strong>
-                        {{ previewUrl }}
-                    </strong>
+                    <strong>{{ previewUrl }}</strong>
                 </p>
 
-                <p v-if="page.status !== 'published'"
+                <p v-if="!isPublished"
                    class="draft-notice">
                     Siden er en kladde og er ikke
-                    tilgÊngelig offentligt.
+                    tilg√¶ngelig offentligt.
                 </p>
             </section>
 
@@ -380,28 +396,72 @@
                 {{ errorMessage }}
             </MoleculesAlertMessage>
 
-            <!-- SUCCESBESKED -->
-            <MoleculesAlertMessage v-if="successMessage"
-                                   variant="success">
-                {{ successMessage }}
-            </MoleculesAlertMessage>
+            <!-- BEKR√ÜFTELSE EFTER GEMNING -->
+            <div v-if="hasSaved && !hasChanges"
+                 class="saved-message"
+                 role="status"
+                 aria-live="polite">
+                <span class="saved-icon" aria-hidden="true">
+                    ‚úì
+                </span>
 
-            <!-- GEM -->
+                <div>
+                    <strong>SEO-indstillingerne er gemt</strong>
+                    <p>{{ successMessage }}</p>
+                </div>
+            </div>
+
+            <!-- HANDLINGER -->
             <div class="actions">
+                <!-- GEM -->
                 <AtomsBaseButton type="submit"
                                  variant="primary"
                                  :disabled="isSaving || !hasChanges">
-                    {{
-                        isSaving
-                            ? 'Gemmer...'
-                            : 'Gem SEO-indstillinger'
-                    }}
+                    <template v-if="isSaving">
+                        Gemmer...
+                    </template>
+
+                    <template v-else-if="!hasChanges && hasSaved">
+                        ‚úì Gemt
+                    </template>
+
+                    <template v-else>
+                        Gem SEO-indstillinger
+                    </template>
                 </AtomsBaseButton>
 
-                <span v-if="hasChanges">
-                    Du har ugemte Êndringer
+                <!-- TILBAGE TIL SIDER -->
+                <NuxtLink to="/admin/pages"
+                          class="action-link">
+                    ‚Üê Tilbage til sider
+                </NuxtLink>
+
+                <!-- REDIGER SIDE -->
+                <NuxtLink :to="`/admin/pages/${pageId}`"
+                          class="action-link">
+                    Rediger side
+                </NuxtLink>
+
+                <!-- SE OFFENTLIG SIDE -->
+                <a v-if="isPublished"
+                   :href="publicPath"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   class="action-link">
+                    Se offentlig side ‚Üó
+                </a>
+
+                <span v-else
+                      class="unpublished-hint">
+                    Offentlig visning er tilg√¶ngelig,
+                    n√•r siden er publiceret.
                 </span>
             </div>
+
+            <p v-if="hasChanges"
+               class="unsaved-message">
+                Du har ugemte √¶ndringer.
+            </p>
         </form>
     </section>
 </template>
@@ -539,21 +599,90 @@
         font-size: 13px;
     }
 
+    /* Tydelig besked efter gemning. */
+    .saved-message {
+        display: flex;
+        align-items: flex-start;
+        gap: 14px;
+        padding: 18px;
+        border: 1px solid #c8dfd0;
+        border-radius: 14px;
+        background: #f0f8f2;
+        color: #245c39;
+    }
+
+    .saved-icon {
+        display: grid;
+        place-items: center;
+        width: 28px;
+        height: 28px;
+        flex-shrink: 0;
+        border-radius: 50%;
+        background: #d7eddf;
+        font-weight: 700;
+    }
+
+    .saved-message strong {
+        display: block;
+        margin-bottom: 4px;
+    }
+
+    .saved-message p {
+        margin: 0;
+        font-size: 13px;
+        line-height: 1.5;
+    }
+
     .actions {
         display: flex;
         align-items: center;
-        gap: 16px;
+        gap: 12px;
         flex-wrap: wrap;
     }
 
-        .actions span {
-            font-size: 13px;
-            color: #8a6418;
+    .action-link {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 42px;
+        padding: 10px 14px;
+        border: 1px solid #dedbd3;
+        border-radius: 10px;
+        background: white;
+        color: #191919;
+        text-decoration: none;
+        font-size: 13px;
+        font-weight: 600;
+        box-sizing: border-box;
+    }
+
+        .action-link:hover {
+            background: #f6f4ef;
         }
+
+    .unpublished-hint {
+        color: #72706a;
+        font-size: 12px;
+    }
+
+    .unsaved-message {
+        margin: 0;
+        color: #8a6418;
+        font-size: 13px;
+    }
 
     @media (max-width: 600px) {
         .seo-card {
             padding: 16px;
+        }
+
+        .actions {
+            align-items: stretch;
+            flex-direction: column;
+        }
+
+        .action-link {
+            width: 100%;
         }
     }
 </style>
