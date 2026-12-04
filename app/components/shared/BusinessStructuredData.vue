@@ -1,5 +1,5 @@
 
-<script setup>// Indsæt ikke virksomhedsdata i administrationen.
+<script setup>// IndsÃ¦t ikke virksomhedsdata i administrationen.
 const route = useRoute()
 
 const isPublicPage = computed(
@@ -15,7 +15,7 @@ const { data: schema } = await useFetch(
 )
 
 // JSON-LD placeres i dokumentets head.
-// Escape < for at undgå HTML-injektion i script-elementet.
+// Escape < for at undgÃ¥ HTML-injektion i script-elementet.
 useHead(() => {
     if (!isPublicPage.value || !schema.value) {
         return {

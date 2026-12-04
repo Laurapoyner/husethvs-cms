@@ -49,14 +49,14 @@ const mobilePosition = computed(() =>
         : desktopPosition.value
 )
 
-// Indstillinger for den valgte skærmtype
+// Indstillinger for den valgte skÃ¦rmtype
 const currentPosition = computed(() =>
     device.value === 'mobile'
         ? mobilePosition.value
         : desktopPosition.value
 )
 
-// Stil til billedets beskæring
+// Stil til billedets beskÃ¦ring
 const imageStyle = computed(() => ({
     objectPosition:
         `${currentPosition.value.x}% ${currentPosition.value.y}%`,
@@ -67,7 +67,7 @@ function clamp(value, min, max) {
     return Math.min(max, Math.max(min, value))
 }
 
-// Opdaterer kun den valgte skærmtype
+// Opdaterer kun den valgte skÃ¦rmtype
 function updatePosition(changes) {
     const updated = {
         ...currentPosition.value,
@@ -86,7 +86,7 @@ function updatePosition(changes) {
     })
 }
 
-// Aktiver separat beskæring til mobil
+// Aktiver separat beskÃ¦ring til mobil
 function enableMobileSettings() {
     emit('update:modelValue', {
         ...props.modelValue,
@@ -109,7 +109,7 @@ function resetPosition() {
     updatePosition(defaultPosition())
 }
 
-// Start trækning af billede
+// Start trÃ¦kning af billede
 function startDrag(event) {
     if (!props.image || event.button > 0) return
 
@@ -143,7 +143,7 @@ function moveDrag(event) {
     previousY = event.clientY
 
     // Modsat retning af object-position:
-    // Når musen flyttes mod højre, følger billedet med
+    // NÃ¥r musen flyttes mod hÃ¸jre, fÃ¸lger billedet med
     const x = clamp(
         currentPosition.value.x -
             (deltaX / rect.width) * 100,
@@ -173,7 +173,7 @@ function stopDrag() {
 
         <div class="editor-header">
             <strong>Billedplacering</strong>
-            <span>Træk billedet for at flytte det</span>
+            <span>TrÃ¦k billedet for at flytte det</span>
         </div>
 
         <!-- Valg mellem computer og mobil -->
@@ -230,11 +230,11 @@ function stopDrag() {
                 <img v-if="image"
                      :src="image"
                      :style="imageStyle"
-                     alt="Forhåndsvisning af billedplacering"
+                     alt="ForhÃ¥ndsvisning af billedplacering"
                      draggable="false" />
 
                 <span v-else class="empty-frame">
-                    Vælg først et billede
+                    VÃ¦lg fÃ¸rst et billede
                 </span>
             </div>
         </div>

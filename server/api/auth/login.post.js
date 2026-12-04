@@ -38,7 +38,7 @@ export default defineEventHandler(async (event) => {
 
     if (!validEmail || !validPassword) {
 
-        // Registrerer mislykket loginforsøg
+        // Registrerer mislykket loginforsÃ¸g
         recordFailedLogin(event)
 
         throw createError({
@@ -55,7 +55,7 @@ export default defineEventHandler(async (event) => {
         }
     })
 
-    // Nulstiller antallet af mislykkede forsøg
+    // Nulstiller antallet af mislykkede forsÃ¸g
     resetLoginAttempts(event)
 
     return { success: true }

@@ -71,7 +71,7 @@ const position = computed(() => {
     return desktop.value
 })
 
-// Den størrelse billedet skal have for at dække rammen
+// Den stÃ¸rrelse billedet skal have for at dÃ¦kke rammen
 const geometry = computed(() => {
     if (
         !frameWidth.value ||
@@ -174,7 +174,7 @@ function startDrag(event) {
     event.preventDefault()
 }
 
-// Oversætter bevægelsen til faktisk ledig billedplads
+// OversÃ¦tter bevÃ¦gelsen til faktisk ledig billedplads
 function moveDrag(event) {
     if (!dragging.value || !pointerStart || !geometry.value) {
         return
@@ -278,7 +278,7 @@ onUnmounted(() => {
         <div v-if="canEdit"
              class="edit-indicator"
              aria-hidden="true">
-            Træk for at placere billedet
+            TrÃ¦k for at placere billedet
         </div>
     </div>
 </template>

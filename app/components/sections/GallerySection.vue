@@ -62,7 +62,7 @@ const validImages = computed(() =>
             </div>
 
             <p v-else class="empty-gallery">
-                Ingen billeder er tilføjet endnu.
+                Ingen billeder er tilfÃ¸jet endnu.
             </p>
 
         </div>

@@ -91,8 +91,8 @@ function updateGalleryImage(section, image, changes) {
 <template>
     <div class="seo-sections">
         <p class="intro">
-            Vælg overskriftsniveauer og beskriv billederne.
-            Ændringerne påvirker HTML og tilgængelighed,
+            VÃ¦lg overskriftsniveauer og beskriv billederne.
+            Ã†ndringerne pÃ¥virker HTML og tilgÃ¦ngelighed,
             men ikke modulernes visuelle design.
         </p>
 
@@ -122,13 +122,13 @@ function updateGalleryImage(section, image, changes) {
                         })
                     ">
                     <option value="h1">
-                        H1 – Hovedoverskrift
+                        H1 â€“ Hovedoverskrift
                     </option>
                     <option value="h2">
-                        H2 – Sektionsoverskrift
+                        H2 â€“ Sektionsoverskrift
                     </option>
                     <option value="h3">
-                        H3 – Underoverskrift
+                        H3 â€“ Underoverskrift
                     </option>
                 </select>
             </div>
@@ -189,7 +189,7 @@ function updateGalleryImage(section, image, changes) {
 
                     <div class="image-fields">
                         <label :for="`gallery-alt-${image.id}`">
-                            Billede {{ imageIndex + 1 }} – alt-tekst
+                            Billede {{ imageIndex + 1 }} â€“ alt-tekst
                         </label>
 
                         <input :id="`gallery-alt-${image.id}`"
@@ -230,7 +230,7 @@ function updateGalleryImage(section, image, changes) {
         </div>
 
         <p v-if="sections.length === 0" class="help">
-            Tilføj først indholdsmoduler i sideeditoren.
+            TilfÃ¸j fÃ¸rst indholdsmoduler i sideeditoren.
         </p>
     </div>
 </template>

@@ -3,13 +3,13 @@ export const sectionLabels = {
     hero: 'Hero',
     imageText: 'Billede og tekst',
     text: 'Tekst',
-    openingHours: 'Åbningstider',
+    openingHours: 'Ã…bningstider',
     contact: 'Kontaktoplysninger',
     gallery: 'Billedgalleri'
 }
 
 const defaultTitles = {
-    openingHours: 'Åbningstider',
+    openingHours: 'Ã…bningstider',
     contact: 'Kontakt os',
     gallery: 'Billedgalleri'
 }
@@ -17,14 +17,14 @@ const defaultTitles = {
 export function createDefaultHours() {
     const days = [
         'Mandag', 'Tirsdag', 'Onsdag',
-        'Torsdag', 'Fredag', 'Lørdag', 'Søndag'
+        'Torsdag', 'Fredag', 'LÃ¸rdag', 'SÃ¸ndag'
     ]
 
     return days.map(name => ({
         name,
         open: '10:00',
         close: '17:00',
-        closed: name === 'Søndag'
+        closed: name === 'SÃ¸ndag'
     }))
 }
 
@@ -131,7 +131,7 @@ export function normalizeSection(section) {
     return result
 }
 
-// Opretter et nyt modul med standardværdier.
+// Opretter et nyt modul med standardvÃ¦rdier.
 export function createSection(type) {
     if (!sectionLabels[type]) return null
 

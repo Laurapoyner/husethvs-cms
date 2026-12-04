@@ -9,7 +9,7 @@
         }
     })
 
-    // Fælles designindstillinger for alle moduler
+    // FÃ¦lles designindstillinger for alle moduler
     const background = computed(
         () => props.design?.backgroundColor ?? null
     )
@@ -18,7 +18,7 @@
         () => props.design?.textColor ?? null
     )
 
-    // Tilføjer kun farver, som brugeren selv har valgt
+    // TilfÃ¸jer kun farver, som brugeren selv har valgt
     const frameStyle = computed(() => ({
         ...(background.value
             ? { '--section-background': background.value }
@@ -47,17 +47,17 @@
         min-width: 0;
     }
 
-        /* Baggrund på HELE modulets bredde */
+        /* Baggrund pÃ¥ HELE modulets bredde */
         .section-design-frame.has-background {
             background-color: var(--section-background);
         }
 
-            /* Fjerner indre baggrunde, når en farve er valgt */
+            /* Fjerner indre baggrunde, nÃ¥r en farve er valgt */
             .section-design-frame.has-background :deep(> section) {
                 background-color: transparent !important;
             }
 
-        /* Sætter standardtekstfarven i modulet */
+        /* SÃ¦tter standardtekstfarven i modulet */
         .section-design-frame.has-foreground {
             color: var(--section-foreground);
         }
@@ -66,7 +66,7 @@
                 color: var(--section-foreground) !important;
             }
 
-            /* Overskrifter skal også skifte farve */
+            /* Overskrifter skal ogsÃ¥ skifte farve */
             .section-design-frame.has-foreground :deep(h1),
             .section-design-frame.has-foreground :deep(h2),
             .section-design-frame.has-foreground :deep(h3),
@@ -76,7 +76,7 @@
                 color: var(--section-foreground) !important;
             }
 
-            /* Brødtekst og øvrigt almindeligt tekstindhold */
+            /* BrÃ¸dtekst og Ã¸vrigt almindeligt tekstindhold */
             .section-design-frame.has-foreground :deep(p),
             .section-design-frame.has-foreground :deep(li),
             .section-design-frame.has-foreground :deep(a) {

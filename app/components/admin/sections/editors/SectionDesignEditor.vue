@@ -102,7 +102,7 @@
                         <span>Egen farve</span>
 
                         <input type="color"
-                               aria-label="Vælg baggrundsfarve"
+                               aria-label="VÃ¦lg baggrundsfarve"
                                :value="backgroundColor ?? '#FFFFFF'"
                                @input="
                                 chooseColor(
@@ -147,7 +147,7 @@
                         <span>Egen farve</span>
 
                         <input type="color"
-                               aria-label="Vælg tekstfarve"
+                               aria-label="VÃ¦lg tekstfarve"
                                :value="textColor ?? '#191919'"
                                @input="
                                 chooseColor(

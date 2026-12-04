@@ -10,7 +10,7 @@
         String(route.params.slug ?? '')
     )
 
-    // Forsiden må kun have én offentlig adresse.
+    // Forsiden mÃ¥ kun have Ã©n offentlig adresse.
     if (slug.value === 'forside') {
         await navigateTo('/', { redirectCode: 301 })
     }

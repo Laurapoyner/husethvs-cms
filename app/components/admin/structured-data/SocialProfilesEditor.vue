@@ -103,7 +103,7 @@
         emit('update:modelValue', next)
     }
 
-    // Tilføj brugerdefineret link.
+    // TilfÃ¸j brugerdefineret link.
     function addCustom() {
         emit('update:modelValue', [
             ...props.modelValue,
@@ -175,7 +175,7 @@
                                 : '#242321'
                         }"
                           aria-hidden="true">
-                        <!-- Brug SVG-logo, når det findes -->
+                        <!-- Brug SVG-logo, nÃ¥r det findes -->
                         <svg v-if="platform.icon"
                              xmlns="http://www.w3.org/2000/svg"
                              viewBox="0 0 24 24"
@@ -215,7 +215,7 @@
             <h3>Andre sociale medier</h3>
 
             <p class="help">
-                Tilføj eksempelvis Threads, Bluesky
+                TilfÃ¸j eksempelvis Threads, Bluesky
                 eller en anden platform.
             </p>
         </div>
@@ -270,7 +270,7 @@
                 class="add-button"
                 :disabled="customProfiles.length >= 12"
                 @click="addCustom">
-            + Tilføj eget link
+            + TilfÃ¸j eget link
         </button>
     </div>
 </template>

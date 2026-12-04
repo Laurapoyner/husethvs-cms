@@ -1,5 +1,5 @@
 
-// Fælles butiksoplysninger
+// FÃ¦lles butiksoplysninger
 // Senere hentes oplysningerne fra databasen
 
 export const store = {
@@ -17,6 +17,6 @@ export const store = {
         phone: '+45 22 70 74 12'
     },
 
-    // Midlertidige åbningstider
+    // Midlertidige Ã¥bningstider
     openingHours: []
 }

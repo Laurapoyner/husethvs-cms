@@ -22,7 +22,7 @@ function badRequest(message) {
     })
 }
 
-// Kontrollér siden inden publicering.
+// KontrollÃ©r siden inden publicering.
 function validatePageForPublishing(page) {
     if (
         typeof page.title !== 'string' ||
@@ -45,7 +45,7 @@ function validatePageForPublishing(page) {
         page.sections.length > 50
     ) {
         badRequest(
-            'Siden skal have mindst ét gyldigt modul før publicering.'
+            'Siden skal have mindst Ã©t gyldigt modul fÃ¸r publicering.'
         )
     }
 
@@ -66,7 +66,7 @@ function validatePageForPublishing(page) {
         }
 
         if (ids.has(section.id)) {
-            badRequest('Siden indeholder dublerede modul-ID’er.')
+            badRequest('Siden indeholder dublerede modul-IDâ€™er.')
         }
 
         ids.add(section.id)
@@ -74,7 +74,7 @@ function validatePageForPublishing(page) {
 }
 
 export default defineEventHandler(async event => {
-    // Kun administratorer må ændre publiceringsstatus.
+    // Kun administratorer mÃ¥ Ã¦ndre publiceringsstatus.
     await requireAdmin(event)
 
     const id = getRouterParam(event, 'id')
@@ -114,7 +114,7 @@ export default defineEventHandler(async event => {
     if (body.status === 'published') {
         validatePageForPublishing(page)
 
-        // En offentlig URL skal være unik.
+        // En offentlig URL skal vÃ¦re unik.
         const duplicate = await pages.findOne({
             _id: { $ne: pageId },
             slug: page.slug
@@ -124,7 +124,7 @@ export default defineEventHandler(async event => {
             throw createError({
                 statusCode: 409,
                 statusMessage:
-                    'URL’en bruges allerede af en anden side.'
+                    'URLâ€™en bruges allerede af en anden side.'
             })
         }
     }
@@ -135,7 +135,7 @@ export default defineEventHandler(async event => {
         updatedAt: new Date()
     }
 
-    // Gem første publiceringstidspunkt.
+    // Gem fÃ¸rste publiceringstidspunkt.
     if (
         body.status === 'published' &&
         !page.publishedAt

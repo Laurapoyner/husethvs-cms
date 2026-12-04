@@ -3,7 +3,7 @@ import { getDatabase } from '../../utils/mongodb.js'
 import { requireAdmin } from '../../utils/requireAdmin.js'
 
 export default defineEventHandler(async (event) => {
-    // Kun administratoren må teste forbindelsen
+    // Kun administratoren mÃ¥ teste forbindelsen
     await requireAdmin(event)
 
     // Henter forbindelsen til MongoDB

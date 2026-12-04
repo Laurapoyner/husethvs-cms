@@ -1,7 +1,7 @@
 
 import { getRequestIP, createError } from 'h3'
 
-// Gemmer mislykkede loginforsøg midlertidigt
+// Gemmer mislykkede loginforsÃ¸g midlertidigt
 const attempts = new Map()
 
 const MAX_ATTEMPTS = 5
@@ -19,7 +19,7 @@ export function checkLoginRateLimit(event) {
 
     if (!attempt) return
 
-    // Nulstiller tælleren efter 15 minutter
+    // Nulstiller tÃ¦lleren efter 15 minutter
     if (Date.now() >= attempt.expires) {
         attempts.delete(ip)
         return
@@ -28,12 +28,12 @@ export function checkLoginRateLimit(event) {
     if (attempt.count >= MAX_ATTEMPTS) {
         throw createError({
             statusCode: 429,
-            statusMessage: 'For mange loginforsøg'
+            statusMessage: 'For mange loginforsÃ¸g'
         })
     }
 }
 
-// Registrerer et mislykket loginforsøg
+// Registrerer et mislykket loginforsÃ¸g
 export function recordFailedLogin(event) {
     const ip = getClientIP(event)
     const current = attempts.get(ip)
@@ -49,7 +49,7 @@ export function recordFailedLogin(event) {
     current.count++
 }
 
-// Nulstiller tælleren efter korrekt login
+// Nulstiller tÃ¦lleren efter korrekt login
 export function resetLoginAttempts(event) {
     attempts.delete(getClientIP(event))
 }

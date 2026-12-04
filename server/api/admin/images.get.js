@@ -3,13 +3,13 @@ import { getDatabase } from '../../utils/mongodb.js'
 import { requireAdmin } from '../../utils/requireAdmin.js'
 
 export default defineEventHandler(async (event) => {
-    // Kun administratoren må se mediebiblioteket
+    // Kun administratoren mÃ¥ se mediebiblioteket
     await requireAdmin(event)
 
     // Henter databasen
     const db = await getDatabase()
 
-    // Henter billederne uden de store binære filer
+    // Henter billederne uden de store binÃ¦re filer
     const images = await db.collection('images')
         .find({})
         .project({
@@ -22,7 +22,7 @@ export default defineEventHandler(async (event) => {
         .limit(100)
         .toArray()
 
-    // Tilføjer en URL, så billederne kan vises
+    // TilfÃ¸jer en URL, sÃ¥ billederne kan vises
     return images.map(image => ({
         id: image._id.toString(),
         filename: image.filename,

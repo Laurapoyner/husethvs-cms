@@ -1,6 +1,6 @@
 
 <script setup>
-    // Fælles ikonknap til hele CMS'et
+    // FÃ¦lles ikonknap til hele CMS'et
     const props = defineProps({
         icon: {
             type: String,
@@ -14,7 +14,7 @@
             ].includes(value)
         },
 
-        // Beskrivende tekst til tilgængelighed og tooltip
+        // Beskrivende tekst til tilgÃ¦ngelighed og tooltip
         label: {
             type: String,
             required: true
@@ -62,7 +62,7 @@
             <path v-else-if="icon === 'trash'"
                   d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m5 4v7m4-7v7" />
 
-            <!-- Åbn -->
+            <!-- Ã…bn -->
             <path v-else-if="icon === 'chevron-right'"
                   d="m9 18 6-6-6-6" />
 

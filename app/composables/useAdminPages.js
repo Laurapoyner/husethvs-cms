@@ -57,7 +57,7 @@ export function useAdminPageCreate() {
         slug: false
     })
 
-    // Kontrollerer felterne løbende
+    // Kontrollerer felterne lÃ¸bende
     const validation = computed(() =>
         getPageFieldErrors(title.value, slug.value)
     )
@@ -94,7 +94,7 @@ export function useAdminPageCreate() {
         touched.slug = true
     }
 
-    // Fjerner tidligere fejl, når felterne ændres
+    // Fjerner tidligere fejl, nÃ¥r felterne Ã¦ndres
     watch([title, slug], () => {
         errorMessage.value = ''
     })
@@ -105,13 +105,13 @@ export function useAdminPageCreate() {
         submitted.value = true
         errorMessage.value = ''
 
-        // Stopper før API-kaldet ved ugyldige felter
+        // Stopper fÃ¸r API-kaldet ved ugyldige felter
         if (
             validation.value.title ||
             validation.value.slug
         ) {
             errorMessage.value =
-                'Ret de markerede felter, før du opretter siden.'
+                'Ret de markerede felter, fÃ¸r du opretter siden.'
             return
         }
 
@@ -222,7 +222,7 @@ export async function useAdminPageEditor(pageId) {
     }
 
     // ====================================
-    // INDLÆSNING
+    // INDLÃ†SNING
     // ====================================
 
     watch(page, newPage => {
@@ -243,13 +243,13 @@ export async function useAdminPageEditor(pageId) {
         errorMessage.value = ''
         successMessage.value = ''
 
-        // Nulstiller validering ved indlæsning
+        // Nulstiller validering ved indlÃ¦sning
         submitted.value = false
         touched.title = false
         touched.slug = false
     }, { immediate: true })
 
-    // Holder øje med ændringer i sidens indhold
+    // Holder Ã¸je med Ã¦ndringer i sidens indhold
     watch(
         [title, slug, showInNavigation, sections],
         () => {
@@ -259,13 +259,13 @@ export async function useAdminPageEditor(pageId) {
         { deep: true }
     )
 
-    // Fjerner gamle fejl ved ændringer i felterne
+    // Fjerner gamle fejl ved Ã¦ndringer i felterne
     watch([title, slug], () => {
         errorMessage.value = ''
     })
 
     // ====================================
-    // MODULHÅNDTERING
+    // MODULHÃ…NDTERING
     // ====================================
 
     function getSectionLabel(type) {
@@ -289,7 +289,7 @@ export async function useAdminPageEditor(pageId) {
         selectedSectionId.value = id
     }
 
-    // Klik på et modul i live preview
+    // Klik pÃ¥ et modul i live preview
     function selectPreviewSection(id) {
         selectedSectionId.value = id
 
@@ -307,11 +307,11 @@ export async function useAdminPageEditor(pageId) {
         })
     }
 
-    // Tilføjer nyt modul med fælles standardværdier
+    // TilfÃ¸jer nyt modul med fÃ¦lles standardvÃ¦rdier
     function handleSectionSelect(type) {
         if (sections.value.length >= 50) {
             errorMessage.value =
-                'En side kan højst indeholde 50 moduler.'
+                'En side kan hÃ¸jst indeholde 50 moduler.'
             return
         }
 
@@ -362,7 +362,7 @@ export async function useAdminPageEditor(pageId) {
         sections.value.splice(target, 0, moved)
     }
 
-    // Registrerer ændringer fra drag-and-drop
+    // Registrerer Ã¦ndringer fra drag-and-drop
     function handleReorder() {
         hasUnsavedChanges.value = true
         successMessage.value = ''
@@ -385,7 +385,7 @@ export async function useAdminPageEditor(pageId) {
             validation.value.slug
         ) {
             errorMessage.value =
-                'Ret de markerede felter, før du gemmer siden.'
+                'Ret de markerede felter, fÃ¸r du gemmer siden.'
             return
         }
 
@@ -417,7 +417,7 @@ export async function useAdminPageEditor(pageId) {
     }
 
     // ====================================
-    // TILGÆNGELIGT FOR VUE-SIDEN
+    // TILGÃ†NGELIGT FOR VUE-SIDEN
     // ====================================
 
     return {

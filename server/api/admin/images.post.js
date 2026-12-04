@@ -3,7 +3,7 @@ import { Binary } from 'mongodb'
 import { getDatabase } from '../../utils/mongodb.js'
 import { requireAdmin } from '../../utils/requireAdmin.js'
 
-// Maksimal billedstørrelse: 5 MB
+// Maksimal billedstÃ¸rrelse: 5 MB
 const maxFileSize = 5 * 1024 * 1024
 
 // Kontrollerer filens faktiske format
@@ -37,7 +37,7 @@ function getImageType(data) {
 }
 
 export default defineEventHandler(async (event) => {
-    // Kun administratorer må uploade billeder
+    // Kun administratorer mÃ¥ uploade billeder
     await requireAdmin(event)
 
     // Modtager filen fra formularen
@@ -47,20 +47,20 @@ export default defineEventHandler(async (event) => {
     if (!files || files.length !== 1) {
         throw createError({
             statusCode: 400,
-            statusMessage: 'Vælg ét billede'
+            statusMessage: 'VÃ¦lg Ã©t billede'
         })
     }
 
     const file = files[0]
 
-    // Kontrollerer filstørrelsen
+    // Kontrollerer filstÃ¸rrelsen
     if (
         !file.data?.length ||
         file.data.length > maxFileSize
     ) {
         throw createError({
             statusCode: 413,
-            statusMessage: 'Billedet må højst fylde 5 MB'
+            statusMessage: 'Billedet mÃ¥ hÃ¸jst fylde 5 MB'
         })
     }
 
@@ -82,14 +82,14 @@ export default defineEventHandler(async (event) => {
         filename: file.filename ?? 'image',
         contentType,
 
-        // Gemmer de binære billeddata
+        // Gemmer de binÃ¦re billeddata
         data: new Binary(file.data),
 
         size: file.data.length,
         createdAt: new Date()
     })
 
-    // Returnerer ID'et på det gemte billede
+    // Returnerer ID'et pÃ¥ det gemte billede
     return {
         success: true,
         imageId: result.insertedId.toString()

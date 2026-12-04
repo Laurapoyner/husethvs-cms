@@ -64,21 +64,21 @@ export function validateSiteSettings(settings) {
         !settings.siteName.trim() ||
         settings.siteName.length > 100
     ) {
-        return 'Hjemmesidens navn skal være mellem 1 og 100 tegn.'
+        return 'Hjemmesidens navn skal vÃ¦re mellem 1 og 100 tegn.'
     }
 
     if (
         !isValidMediaUrl(settings.logoUrl) ||
         !isValidMediaUrl(settings.faviconUrl)
     ) {
-        return 'Logo og favicon skal vælges fra mediebiblioteket.'
+        return 'Logo og favicon skal vÃ¦lges fra mediebiblioteket.'
     }
 
     for (const [name, value] of Object.entries(
         settings.colors ?? {}
     )) {
         if (!/^#[0-9a-fA-F]{6}$/.test(value)) {
-            return `Farven "${name}" skal være en gyldig HEX-farve.`
+            return `Farven "${name}" skal vÃ¦re en gyldig HEX-farve.`
         }
     }
 
@@ -88,7 +88,7 @@ export function validateSiteSettings(settings) {
             settings.typography?.fontFamily
         )
     ) {
-        return 'Vælg en af de tilgængelige skrifttyper.'
+        return 'VÃ¦lg en af de tilgÃ¦ngelige skrifttyper.'
     }
 
     return ''

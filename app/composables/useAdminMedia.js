@@ -11,10 +11,10 @@ const maxOriginalSize = 20 * 1024 * 1024
 const maxUploadSize = 5 * 1024 * 1024
 const maxDimension = 1920
 
-// Kontrollerer billedet før upload.
+// Kontrollerer billedet fÃ¸r upload.
 export function getImageFileError(file) {
     if (!file) {
-        return 'Vælg et billede.'
+        return 'VÃ¦lg et billede.'
     }
 
     if (!allowedTypes.includes(file.type)) {
@@ -22,17 +22,17 @@ export function getImageFileError(file) {
     }
 
     if (file.size === 0) {
-        return `"${file.name}" er tom. Vælg et andet billede.`
+        return `"${file.name}" er tom. VÃ¦lg et andet billede.`
     }
 
     if (file.size > maxOriginalSize) {
-        return `"${file.name}" er for stort. Originalbilleder må højst fylde 20 MB.`
+        return `"${file.name}" er for stort. Originalbilleder mÃ¥ hÃ¸jst fylde 20 MB.`
     }
 
     return ''
 }
 
-// Oversætter API-fejl til forståelige beskeder.
+// OversÃ¦tter API-fejl til forstÃ¥elige beskeder.
 export function getImageRequestError(error) {
     const status =
         error?.statusCode ??
@@ -48,19 +48,19 @@ export function getImageRequestError(error) {
     }
 
     if (status === 401 || status === 403) {
-        return 'Din adgang er udløbet, eller du mangler tilladelse. Log ind igen.'
+        return 'Din adgang er udlÃ¸bet, eller du mangler tilladelse. Log ind igen.'
     }
 
     if (status === 429) {
-        return 'For mange uploads på én gang. Prøv igen senere.'
+        return 'For mange uploads pÃ¥ Ã©n gang. PrÃ¸v igen senere.'
     }
 
     if (status >= 500) {
-        return 'Serveren kunne ikke gemme billedet. Prøv igen.'
+        return 'Serveren kunne ikke gemme billedet. PrÃ¸v igen.'
     }
 
     if (error?.message === 'IMAGE_OPTIMIZATION_FAILED') {
-        return 'Billedet kunne ikke behandles. Prøv at gemme det som JPG eller PNG først.'
+        return 'Billedet kunne ikke behandles. PrÃ¸v at gemme det som JPG eller PNG fÃ¸rst.'
     }
 
     if (error?.message === 'IMAGE_COMPRESSION_FAILED') {
@@ -68,10 +68,10 @@ export function getImageRequestError(error) {
     }
 
     if (error?.message === 'INVALID_UPLOAD_RESPONSE') {
-        return 'Upload blev ikke bekræftet af serveren. Prøv igen.'
+        return 'Upload blev ikke bekrÃ¦ftet af serveren. PrÃ¸v igen.'
     }
 
-    return 'Billedet kunne ikke uploades. Kontrollér forbindelsen og prøv igen.'
+    return 'Billedet kunne ikke uploades. KontrollÃ©r forbindelsen og prÃ¸v igen.'
 }
 
 // Komprimerer og konverterer billedet til WebP.
@@ -172,7 +172,7 @@ async function optimizeImage(file) {
     }
 }
 
-// Fælles composable til alle billedvælgere.
+// FÃ¦lles composable til alle billedvÃ¦lgere.
 export function useAdminMediaUpload() {
     const isUploading = ref(false)
     const uploadMessage = ref('')
@@ -183,7 +183,7 @@ export function useAdminMediaUpload() {
         uploadMessage.value = ''
     }
 
-    // Upload ét billede og returner URL'en.
+    // Upload Ã©t billede og returner URL'en.
     async function uploadImage(file) {
         const validationError = getImageFileError(file)
 
@@ -214,7 +214,7 @@ export function useAdminMediaUpload() {
         return `/api/images/${response.imageId}`
     }
 
-    // Bruges, når man uploader ét billede.
+    // Bruges, nÃ¥r man uploader Ã©t billede.
     async function uploadSingleImage(file) {
         if (isUploading.value) return null
 
@@ -226,7 +226,7 @@ export function useAdminMediaUpload() {
 
             uploadMessage.value = 'Billedet er uploadet!'
 
-            // Genindlæs medier, hvis mediebiblioteket
+            // GenindlÃ¦s medier, hvis mediebiblioteket
             // allerede har en aktiv liste.
             try {
                 await refreshNuxtData('/api/admin/images')

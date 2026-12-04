@@ -64,7 +64,7 @@ function validateProfiles(profiles) {
         !Array.isArray(profiles) ||
         profiles.length > 20
     ) {
-        invalid('Der må højst være 20 sociale profiler.')
+        invalid('Der mÃ¥ hÃ¸jst vÃ¦re 20 sociale profiler.')
     }
 
     const cleaned = []
@@ -93,7 +93,7 @@ function validateProfiles(profiles) {
             'Profillink'
         )
 
-        // Kun helt tomme custom-rækker kan ignoreres.
+        // Kun helt tomme custom-rÃ¦kker kan ignoreres.
         if (
             profile.platform === 'custom' &&
             !label &&
@@ -157,7 +157,7 @@ export default defineEventHandler(async event => {
     }
 
     if (!types.includes(body.businessType)) {
-        invalid('Vælg en gyldig virksomhedstype.')
+        invalid('VÃ¦lg en gyldig virksomhedstype.')
     }
 
     const settings = {
@@ -174,7 +174,7 @@ export default defineEventHandler(async event => {
     }
 
     if (!/^[A-Z]{2}$/.test(settings.country)) {
-        invalid('Land skal være en landekode på to bogstaver.')
+        invalid('Land skal vÃ¦re en landekode pÃ¥ to bogstaver.')
     }
 
     if (
@@ -194,7 +194,7 @@ export default defineEventHandler(async event => {
         )
     ) {
         invalid(
-            'Navn, adresse, postnummer og by skal udfyldes før aktivering.'
+            'Navn, adresse, postnummer og by skal udfyldes fÃ¸r aktivering.'
         )
     }
 
@@ -212,7 +212,7 @@ export default defineEventHandler(async event => {
         !Array.isArray(body.openingHours) ||
         body.openingHours.length !== 7
     ) {
-        invalid('Der skal være åbningstider for alle syv dage.')
+        invalid('Der skal vÃ¦re Ã¥bningstider for alle syv dage.')
     }
 
     const timePattern = /^([01]\d|2[0-3]):[0-5]\d$/
@@ -229,7 +229,7 @@ export default defineEventHandler(async event => {
                 !timePattern.test(item.closes) ||
                 (!item.closed && item.opens >= item.closes)
             ) {
-                invalid(`Ugyldige åbningstider for ${days[index]}.`)
+                invalid(`Ugyldige Ã¥bningstider for ${days[index]}.`)
             }
 
             return {

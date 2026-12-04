@@ -9,7 +9,7 @@
 <template>
     <div class="contact-editor">
         <p class="help">
-            Udfyld kun de oplysninger, som skal vises på siden.
+            Udfyld kun de oplysninger, som skal vises pÃ¥ siden.
         </p>
 
         <label class="field">

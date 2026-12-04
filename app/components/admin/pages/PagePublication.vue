@@ -28,7 +28,7 @@ const isUpdating = ref(false)
 const errorMessage = ref('')
 const successMessage = ref('')
 
-// Hold status synkroniseret med den indlæste side.
+// Hold status synkroniseret med den indlÃ¦ste side.
 watch(
     () => props.status,
     value => {
@@ -58,11 +58,11 @@ async function changeStatus() {
         ? 'draft'
         : 'published'
 
-    // Bekræft, inden en offentlig side skjules.
+    // BekrÃ¦ft, inden en offentlig side skjules.
     if (
         nextStatus === 'draft' &&
         !window.confirm(
-            'Vil du afpublicere siden? Besøgende vil ikke længere kunne se den.'
+            'Vil du afpublicere siden? BesÃ¸gende vil ikke lÃ¦ngere kunne se den.'
         )
     ) {
         return
@@ -93,7 +93,7 @@ async function changeStatus() {
                 ? 'Siden er nu publiceret.'
                 : 'Siden er afpubliceret og gemt som kladde.'
 
-        // Genindlæs eventuel cachet navigation.
+        // GenindlÃ¦s eventuel cachet navigation.
         await refreshNuxtData('/api/navigation')
     } catch (error) {
         const status =
@@ -103,16 +103,16 @@ async function changeStatus() {
         if (status === 400) {
             errorMessage.value =
                 error?.data?.statusMessage ||
-                'Kontrollér sidens titel, URL og moduler.'
+                'KontrollÃ©r sidens titel, URL og moduler.'
         } else if (status === 409) {
             errorMessage.value =
-                'URL’en bruges allerede af en anden side.'
+                'URLâ€™en bruges allerede af en anden side.'
         } else if (status === 401 || status === 403) {
             errorMessage.value =
                 'Du mangler administratoradgang. Log ind igen.'
         } else {
             errorMessage.value =
-                'Publiceringen mislykkedes. Prøv igen.'
+                'Publiceringen mislykkedes. PrÃ¸v igen.'
         }
     } finally {
         isUpdating.value = false
@@ -133,7 +133,7 @@ async function changeStatus() {
 
             <p v-if="hasUnsavedChanges"
                class="publication-hint">
-                Gem dine ændringer, før du ændrer
+                Gem dine Ã¦ndringer, fÃ¸r du Ã¦ndrer
                 publiceringsstatus.
             </p>
 
@@ -152,8 +152,8 @@ async function changeStatus() {
                 isUpdating
                     ? 'Opdaterer...'
                     : isPublished
-                        ? 'Afpublicér'
-                        : 'Publicér side'
+                        ? 'AfpublicÃ©r'
+                        : 'PublicÃ©r side'
             }}
         </AtomsBaseButton>
 

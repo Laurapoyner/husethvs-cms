@@ -1,7 +1,7 @@
 
 import { MongoClient } from 'mongodb'
 
-// Gemmer forbindelsen, så vi kan genbruge den
+// Gemmer forbindelsen, sÃ¥ vi kan genbruge den
 let clientPromise
 
 export async function getDatabase() {
@@ -11,7 +11,7 @@ export async function getDatabase() {
         throw new Error('MONGODB_URI mangler i .env')
     }
 
-    // Opretter kun klienten én gang
+    // Opretter kun klienten Ã©n gang
     if (!clientPromise) {
         const client = new MongoClient(uri)
 

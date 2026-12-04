@@ -18,7 +18,7 @@ export default defineNuxtConfig({
     runtimeConfig: {
         public: {
             // Angives via NUXT_PUBLIC_SITE_URL
-            // på den server, hvor siden kører.
+            // pÃ¥ den server, hvor siden kÃ¸rer.
             siteUrl: ''
         }
     },

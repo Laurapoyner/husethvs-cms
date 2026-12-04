@@ -20,8 +20,8 @@ const days = [
     'Onsdag',
     'Torsdag',
     'Fredag',
-    'Lørdag',
-    'Søndag'
+    'LÃ¸rdag',
+    'SÃ¸ndag'
 ]
 
 const defaultImagePosition = () => ({
@@ -70,7 +70,7 @@ function validImageSettings(settings) {
     )
 }
 
-// Validerer åbningstider
+// Validerer Ã¥bningstider
 function validHours(hours) {
     const time = /^([01]\d|2[0-3]):[0-5]\d$/
 
@@ -226,7 +226,7 @@ function validSection(section) {
     return true
 }
 
-// Klargør moduldata til MongoDB
+// KlargÃ¸r moduldata til MongoDB
 function prepareSection(section) {
     const data = {
         id: section.id,
@@ -270,7 +270,7 @@ function prepareSection(section) {
         }
     }
 
-    // Åbningstider
+    // Ã…bningstider
     if (section.type === 'openingHours') {
         data.hours = section.hours.map(
             ({ name, open, close, closed }) => ({
@@ -321,7 +321,7 @@ function prepareSection(section) {
 }
 
 export default defineEventHandler(async event => {
-    // Kun administratorer må gemme
+    // Kun administratorer mÃ¥ gemme
     await requireAdmin(event)
 
     const id = getRouterParam(event, 'id')

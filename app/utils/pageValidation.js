@@ -7,7 +7,7 @@ export function getTitleError(value) {
     }
 
     if (title.length > 200) {
-        return 'Titlen må højst være 200 tegn.'
+        return 'Titlen mÃ¥ hÃ¸jst vÃ¦re 200 tegn.'
     }
 
     return ''
@@ -21,19 +21,19 @@ export function getSlugError(value) {
     }
 
     if (slug.length > 200) {
-        return 'URL’en må højst være 200 tegn.'
+        return 'URLâ€™en mÃ¥ hÃ¸jst vÃ¦re 200 tegn.'
     }
 
     if (/\s/.test(slug)) {
         return 'Brug bindestreger i stedet for mellemrum, f.eks. om-os.'
     }
 
-    if (/[A-ZÆØÅæøå]/.test(slug)) {
-        return 'Brug kun små bogstaver fra a-z, tal og bindestreger.'
+    if (/[A-ZÃ†Ã˜Ã…Ã¦Ã¸Ã¥]/.test(slug)) {
+        return 'Brug kun smÃ¥ bogstaver fra a-z, tal og bindestreger.'
     }
 
     if (!/^[a-z0-9-]+$/.test(slug)) {
-        return 'URL’en må kun indeholde a-z, 0-9 og bindestreger.'
+        return 'URLâ€™en mÃ¥ kun indeholde a-z, 0-9 og bindestreger.'
     }
 
     return ''
@@ -46,7 +46,7 @@ export function getPageFieldErrors(title, slug) {
     }
 }
 
-// Omsætter tekniske API-fejl til forståelige beskeder.
+// OmsÃ¦tter tekniske API-fejl til forstÃ¥elige beskeder.
 export function getPageRequestError(error, action = 'gemmes') {
     const status =
         error?.statusCode ??
@@ -54,24 +54,24 @@ export function getPageRequestError(error, action = 'gemmes') {
         error?.status
 
     if (status === 409) {
-        return 'Denne URL bruges allerede. Vælg en anden URL.'
+        return 'Denne URL bruges allerede. VÃ¦lg en anden URL.'
     }
 
     if (status === 400) {
-        return 'Der er ugyldige oplysninger. Kontrollér felterne og prøv igen.'
+        return 'Der er ugyldige oplysninger. KontrollÃ©r felterne og prÃ¸v igen.'
     }
 
     if (status === 401 || status === 403) {
-        return 'Du har ikke adgang. Log ind igen og prøv igen.'
+        return 'Du har ikke adgang. Log ind igen og prÃ¸v igen.'
     }
 
     if (status === 429) {
-        return 'For mange forsøg. Prøv igen senere.'
+        return 'For mange forsÃ¸g. PrÃ¸v igen senere.'
     }
 
     if (!status || status >= 500) {
-        return `Siden kunne ikke ${action}. Kontrollér forbindelsen og prøv igen.`
+        return `Siden kunne ikke ${action}. KontrollÃ©r forbindelsen og prÃ¸v igen.`
     }
 
-    return `Siden kunne ikke ${action}. Prøv igen.`
+    return `Siden kunne ikke ${action}. PrÃ¸v igen.`
 }

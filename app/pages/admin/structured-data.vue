@@ -14,15 +14,15 @@
         { key: 'Wednesday', label: 'Onsdag' },
         { key: 'Thursday', label: 'Torsdag' },
         { key: 'Friday', label: 'Fredag' },
-        { key: 'Saturday', label: 'Lørdag' },
-        { key: 'Sunday', label: 'Søndag' }
+        { key: 'Saturday', label: 'LÃ¸rdag' },
+        { key: 'Sunday', label: 'SÃ¸ndag' }
     ]
 
     const types = [
         { value: 'Organization', label: 'Organisation' },
         { value: 'LocalBusiness', label: 'Lokal virksomhed' },
         { value: 'Store', label: 'Butik' },
-        { value: 'ClothingStore', label: 'Tøjbutik' },
+        { value: 'ClothingStore', label: 'TÃ¸jbutik' },
         { value: 'Restaurant', label: 'Restaurant' },
         { value: 'ProfessionalService', label: 'Servicevirksomhed' }
     ]
@@ -62,7 +62,7 @@
     const errorMessage = ref('')
     const successMessage = ref('')
 
-    // Registrerer ændringer i alle indstillinger.
+    // Registrerer Ã¦ndringer i alle indstillinger.
     function snapshot() {
         return JSON.stringify(settings)
     }
@@ -108,7 +108,7 @@
             const name = profile.label?.trim() || ''
             const url = profile.url?.trim() || ''
 
-            // Nye, helt tomme custom-rækker må gerne stå.
+            // Nye, helt tomme custom-rÃ¦kker mÃ¥ gerne stÃ¥.
             if (
                 profile.platform === 'custom' &&
                 !name &&
@@ -128,16 +128,16 @@
                     !['http:', 'https:'].includes(parsed.protocol) ||
                     !parsed.hostname
                 ) {
-                    return `Kontrollér linket til ${name}.`
+                    return `KontrollÃ©r linket til ${name}.`
                 }
             } catch {
-                return `Kontrollér linket til ${name}.`
+                return `KontrollÃ©r linket til ${name}.`
             }
         }
 
         for (const day of settings.openingHours) {
             if (!day.closed && day.opens >= day.closes) {
-                return `Kontrollér åbningstiderne for ${dayLabels[day.day]
+                return `KontrollÃ©r Ã¥bningstiderne for ${dayLabels[day.day]
                     }.`
             }
         }
@@ -200,7 +200,7 @@
                 <h1>Virksomhedsdata og SEO</h1>
                 <p>
                     Globale virksomhedsoplysninger til
-                    Schema.org og søgemaskiner.
+                    Schema.org og sÃ¸gemaskiner.
                 </p>
             </div>
 
@@ -228,11 +228,11 @@
                 <label class="checkbox-line">
                     <input v-model="settings.enabled"
                            type="checkbox" />
-                    Aktivér strukturerede virksomhedsdata
+                    AktivÃ©r strukturerede virksomhedsdata
                 </label>
 
                 <p class="help">
-                    Når funktionen er aktiv, tilføjes
+                    NÃ¥r funktionen er aktiv, tilfÃ¸jes
                     JSON-LD automatisk til offentlige sider.
                 </p>
             </section>
@@ -276,7 +276,7 @@
                               v-model="settings.description"
                               maxlength="1000"
                               rows="4"
-                              placeholder="Fortæl kort om virksomheden" />
+                              placeholder="FortÃ¦l kort om virksomheden" />
                 </div>
             </section>
 
@@ -344,13 +344,13 @@
                 </div>
             </section>
 
-            <!-- ÅBNINGSTIDER -->
+            <!-- Ã…BNINGSTIDER -->
             <section class="card">
-                <h2>Åbningstider</h2>
+                <h2>Ã…bningstider</h2>
 
                 <p class="help">
-                    Angiv de normale åbningstider.
-                    Særlige helligdage håndteres ikke her.
+                    Angiv de normale Ã¥bningstider.
+                    SÃ¦rlige helligdage hÃ¥ndteres ikke her.
                 </p>
 
                 <div v-for="(day, index) in settings.openingHours"
@@ -369,7 +369,7 @@
                     <input v-model="day.opens"
                            type="time"
                            :disabled="day.closed"
-                           :aria-label="`Åbner ${days[index].label}`" />
+                           :aria-label="`Ã…bner ${days[index].label}`" />
 
                     <span>til</span>
 
@@ -409,7 +409,7 @@
                 </AtomsBaseButton>
 
                 <span v-if="hasChanges" class="unsaved">
-                    Ugemte ændringer
+                    Ugemte Ã¦ndringer
                 </span>
             </div>
         </form>

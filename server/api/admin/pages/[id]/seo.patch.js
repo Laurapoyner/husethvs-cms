@@ -14,7 +14,7 @@ function badRequest(message) {
     })
 }
 
-// Kontrollér tekstfelter fra SEO-formularen.
+// KontrollÃ©r tekstfelter fra SEO-formularen.
 function validateText(value, maxLength, field) {
     if (
         typeof value !== 'string' ||
@@ -40,7 +40,7 @@ function validateSectionSeo(settings, sections) {
         sections.map(section => [section.id, section])
     )
 
-    // Gem kun felter, vi udtrykkeligt understøtter.
+    // Gem kun felter, vi udtrykkeligt understÃ¸tter.
     const cleaned = Object.create(null)
 
     for (const [sectionId, value] of Object.entries(settings)) {
@@ -59,7 +59,7 @@ function validateSectionSeo(settings, sections) {
 
         const result = {}
 
-        // H1, H2 eller H3 på tekstbaserede moduler.
+        // H1, H2 eller H3 pÃ¥ tekstbaserede moduler.
         if (headingTypes.includes(section.type)) {
             const headingLevel =
                 value.headingLevel ??
@@ -73,7 +73,7 @@ function validateSectionSeo(settings, sections) {
             result.headingLevel = headingLevel
         }
 
-        // Alt-tekst på Hero og Billede/tekst.
+        // Alt-tekst pÃ¥ Hero og Billede/tekst.
         if (imageTypes.includes(section.type)) {
             result.imageAlt = validateText(
                 value.imageAlt ?? section.imageAlt ?? '',
@@ -93,7 +93,7 @@ function validateSectionSeo(settings, sections) {
             result.decorative = value.decorative === true
         }
 
-        // Alt-tekster på de enkelte galleribilleder.
+        // Alt-tekster pÃ¥ de enkelte galleribilleder.
         if (section.type === 'gallery') {
             const images = value.images ?? {}
 
@@ -163,7 +163,7 @@ function validateSectionSeo(settings, sections) {
 }
 
 export default defineEventHandler(async event => {
-    // Kun administratorer må redigere SEO.
+    // Kun administratorer mÃ¥ redigere SEO.
     await requireAdmin(event)
 
     const id = getRouterParam(event, 'id')
@@ -219,7 +219,7 @@ export default defineEventHandler(async event => {
             seo.ogImage
         )
     ) {
-        badRequest('Vælg et gyldigt delingsbillede.')
+        badRequest('VÃ¦lg et gyldigt delingsbillede.')
     }
 
     if (typeof seo.noIndex !== 'boolean') {
@@ -230,7 +230,7 @@ export default defineEventHandler(async event => {
     const pages = db.collection('pages')
     const pageId = new ObjectId(id)
 
-    // Moduler skal findes, før deres SEO kan gemmes.
+    // Moduler skal findes, fÃ¸r deres SEO kan gemmes.
     const page = await pages.findOne({
         _id: pageId
     })

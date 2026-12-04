@@ -5,7 +5,7 @@ export function usePageSeo(pageRef) {
     const config = useRuntimeConfig()
     const requestUrl = useRequestURL()
 
-    // På produktion bør siteUrl være dit faste domæne.
+    // PÃ¥ produktion bÃ¸r siteUrl vÃ¦re dit faste domÃ¦ne.
     const siteUrl = (
         config.public.siteUrl || requestUrl.origin
     ).replace(/\/+$/, '')

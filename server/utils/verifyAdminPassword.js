@@ -4,7 +4,7 @@ import { scryptSync, timingSafeEqual } from 'node:crypto'
 // Kontrollerer en adgangskode mod en gemt hash
 export function verifyAdminPassword(password, storedHash) {
     try {
-        // Henter salt og hash fra den gemte værdi
+        // Henter salt og hash fra den gemte vÃ¦rdi
         const [salt, hash] = storedHash.split(':')
 
         if (!salt || !hash) return false

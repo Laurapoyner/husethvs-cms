@@ -28,7 +28,7 @@ export default defineEventHandler(async (event) => {
         })
     }
 
-    // Tillader kun de billedformater, vi understøtter
+    // Tillader kun de billedformater, vi understÃ¸tter
     const allowedTypes = [
         'image/jpeg',
         'image/png',
@@ -38,11 +38,11 @@ export default defineEventHandler(async (event) => {
     if (!allowedTypes.includes(image.contentType)) {
         throw createError({
             statusCode: 415,
-            statusMessage: 'Billedformatet understøttes ikke'
+            statusMessage: 'Billedformatet understÃ¸ttes ikke'
         })
     }
 
-    // Fortæller browseren, at svaret er et billede
+    // FortÃ¦ller browseren, at svaret er et billede
     setHeader(event, 'Content-Type', image.contentType)
     setHeader(event, 'X-Content-Type-Options', 'nosniff')
     setHeader(event, 'Cache-Control', 'public, max-age=3600')

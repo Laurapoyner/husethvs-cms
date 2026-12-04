@@ -24,7 +24,7 @@ export default defineEventHandler(async (event) => {
         })
     }
 
-    // Kræv de forventede feltgrupper.
+    // KrÃ¦v de forventede feltgrupper.
     if (
         typeof body.siteName !== 'string' ||
         typeof body.logoUrl !== 'string' ||
@@ -40,7 +40,7 @@ export default defineEventHandler(async (event) => {
         })
     }
 
-    // Gem kun felter, som CMS'et understøtter.
+    // Gem kun felter, som CMS'et understÃ¸tter.
     const settings = normalizeSiteSettings({
         siteName: body.siteName,
         logoUrl: body.logoUrl,

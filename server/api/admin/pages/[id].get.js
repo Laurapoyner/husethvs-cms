@@ -4,7 +4,7 @@ import { getDatabase } from '../../../utils/mongodb.js'
 import { requireAdmin } from '../../../utils/requireAdmin.js'
 
 export default defineEventHandler(async (event) => {
-    // Kun administratoren må hente siden
+    // Kun administratoren mÃ¥ hente siden
     await requireAdmin(event)
 
     // Henter sidens ID fra URL'en

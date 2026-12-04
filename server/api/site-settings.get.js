@@ -7,7 +7,7 @@ import {
 export default defineEventHandler(async () => {
     const db = await getDatabase()
 
-    // Én fælles indstillingspost pr. hjemmeside.
+    // Ã‰n fÃ¦lles indstillingspost pr. hjemmeside.
     const settings = await db
         .collection('siteSettings')
         .findOne({ _id: 'main' })

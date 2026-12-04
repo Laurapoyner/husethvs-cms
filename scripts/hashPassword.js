@@ -12,7 +12,7 @@ const rl = readline.createInterface({
 rl.question('Indtast adgangskode: ', (password) => {
 
     if (!password) {
-        console.log('Adgangskoden må ikke være tom')
+        console.log('Adgangskoden mÃ¥ ikke vÃ¦re tom')
         rl.close()
         return
     }
@@ -21,10 +21,10 @@ rl.question('Indtast adgangskode: ', (password) => {
     const salt = randomBytes(16).toString('hex')
     const hash = scryptSync(password, salt, 64).toString('hex')
 
-    // Samler værdien til vores .env-fil
+    // Samler vÃ¦rdien til vores .env-fil
     const passwordHash = salt + ':' + hash
 
-    // Kopierer værdien til Windows-udklipsholderen
+    // Kopierer vÃ¦rdien til Windows-udklipsholderen
     const result = spawnSync('clip.exe', [], {
         input: passwordHash,
         encoding: 'utf8'
