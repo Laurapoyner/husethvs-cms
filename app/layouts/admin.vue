@@ -1,4 +1,4 @@
-
+ï»¿
 <script setup>
     // Eksisterende design og farver
     import '~/assets/css/tokens.css'
@@ -63,7 +63,7 @@
 
 <style>
        /*
-    * Fælles layout for administrationssiderne.
+    * FÃ¦lles layout for administrationssiderne.
     * Samme bredde, venstrekant og topafstand.
     */
        .admin-layout .admin-content > :is( .dashboard, .pages-dashboard, .edit-page ) {
@@ -127,7 +127,7 @@
            }
 
        /*
-    * Ens afstand under overskriftsområdet.
+    * Ens afstand under overskriftsomrÃ¥det.
     */
        .admin-layout .admin-content > .pages-dashboard .page-intro,
        .admin-layout .admin-content > .edit-page .page-header {
