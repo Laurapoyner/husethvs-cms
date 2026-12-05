@@ -140,9 +140,8 @@ function validImages(images) {
     )
 }
 
-// NYT: Validerer modulets designvalg
+// Validerer design
 function validDesign(design) {
-    // Manglende design betyder standarddesign
     if (design == null) return true
 
     if (
@@ -152,7 +151,6 @@ function validDesign(design) {
         return false
     }
 
-    // Kun HEX-farver eller null accepteres
     const validColor = value =>
         value == null ||
         (
@@ -203,12 +201,18 @@ function validSection(section) {
         return false
     }
 
+    // NYT: Tillad kun en boolean som kildevalg.
+    // Ældre moduler uden feltet er stadig gyldige.
+    const validSource =
+        section.useBusinessDefaults == null ||
+        typeof section.useBusinessDefaults === 'boolean'
+
     if (section.type === 'openingHours') {
-        return validHours(section.hours)
+        return validSource && validHours(section.hours)
     }
 
     if (section.type === 'contact') {
-        return validContact(section.contact)
+        return validSource && validContact(section.contact)
     }
 
     if (section.type === 'gallery') {
@@ -235,7 +239,7 @@ function prepareSection(section) {
         text: section.text
     }
 
-    // NYT: Gemmer farver og afrunding
+    // Bevar modulernes designindstillinger
     if (section.design != null) {
         data.design = {
             backgroundColor:
@@ -260,18 +264,20 @@ function prepareSection(section) {
             data.imageSettings = {
                 desktop: {
                     ...defaultImagePosition(),
-                    ...(
-                        section.imageSettings.desktop ?? {}
-                    )
+                    ...(section.imageSettings.desktop ?? {})
                 },
-                mobile:
-                    section.imageSettings.mobile ?? null
+                mobile: section.imageSettings.mobile ?? null
             }
         }
     }
 
     // Åbningstider
     if (section.type === 'openingHours') {
+        // NYT: Gem om modulet bruger standardåbningstider
+        data.useBusinessDefaults =
+            section.useBusinessDefaults === true
+
+        // Bevar de individuelle åbningstider
         data.hours = section.hours.map(
             ({ name, open, close, closed }) => ({
                 name,
@@ -284,6 +290,10 @@ function prepareSection(section) {
 
     // Kontakt
     if (section.type === 'contact') {
+        // NYT: Gem om modulet bruger standardkontakt
+        data.useBusinessDefaults =
+            section.useBusinessDefaults === true
+
         const {
             storeName,
             address,
@@ -293,6 +303,7 @@ function prepareSection(section) {
             email
         } = section.contact
 
+        // Bevar også egne kontaktoplysninger
         data.contact = {
             storeName,
             address,
@@ -379,7 +390,7 @@ export default defineEventHandler(async event => {
         })
     }
 
-    // Validerer alle moduler og deres design
+    // Validerer alle moduler
     if (
         !sections.every(validSection) ||
         new Set(
@@ -409,17 +420,15 @@ export default defineEventHandler(async event => {
         })
     }
 
-    // Gemmer siden inkl. nye designindstillinger
+    // Gem siden med moduler og deres datakilde
     const result = await pages.updateOne(
         { _id: pageId },
         {
             $set: {
                 title,
                 slug,
-                showInNavigation:
-                    body.showInNavigation,
-                sections:
-                    sections.map(prepareSection),
+                showInNavigation: body.showInNavigation,
+                sections: sections.map(prepareSection),
                 updatedAt: new Date()
             }
         }

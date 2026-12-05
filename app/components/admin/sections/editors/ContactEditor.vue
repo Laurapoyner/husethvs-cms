@@ -1,54 +1,71 @@
 
-<script setup>defineProps({
-    section: {
-        type: Object,
-        required: true
-    }
-})</script>
+<script setup>
+    defineProps({
+        section: {
+            type: Object,
+            required: true
+        }
+    })
+</script>
 
 <template>
     <div class="contact-editor">
-        <p class="help">
-            Udfyld kun de oplysninger, som skal vises på siden.
+        <label class="source-choice">
+            <input v-model="section.useBusinessDefaults"
+                   type="checkbox" />
+
+            Brug standardoplysninger fra Virksomhedsdata og SEO
+        </label>
+
+        <p v-if="section.useBusinessDefaults" class="help">
+            Kontaktoplysningerne hentes automatisk fra
+            Virksomhedsdata og SEO. Fjern markeringen for at
+            bruge egne oplysninger, f.eks. til Outlet.
         </p>
 
-        <label class="field">
-            Butikkens navn
-            <AtomsBaseInput v-model="section.contact.storeName"
-                            placeholder="HUSET Men & Women" />
-        </label>
+        <template v-else>
+            <p class="help">
+                Udfyld kun de oplysninger, som skal vises på siden.
+            </p>
 
-        <label class="field">
-            Adresse
-            <AtomsBaseInput v-model="section.contact.address"
-                            placeholder="Gade og husnummer" />
-        </label>
-
-        <div class="field-row">
             <label class="field">
-                Postnummer
-                <AtomsBaseInput v-model="section.contact.postalCode"
-                                placeholder="6960" />
+                Butikkens navn
+                <AtomsBaseInput v-model="section.contact.storeName"
+                                placeholder="HUSET Men & Women" />
             </label>
 
             <label class="field">
-                By
-                <AtomsBaseInput v-model="section.contact.city"
-                                placeholder="Hvide Sande" />
+                Adresse
+                <AtomsBaseInput v-model="section.contact.address"
+                                placeholder="Gade og husnummer" />
             </label>
-        </div>
 
-        <label class="field">
-            Telefonnummer
-            <AtomsBaseInput v-model="section.contact.phone"
-                            placeholder="+45 ..." />
-        </label>
+            <div class="field-row">
+                <label class="field">
+                    Postnummer
+                    <AtomsBaseInput v-model="section.contact.postalCode"
+                                    placeholder="6960" />
+                </label>
 
-        <label class="field">
-            E-mail
-            <AtomsBaseInput v-model="section.contact.email"
-                            placeholder="kontakt@eksempel.dk" />
-        </label>
+                <label class="field">
+                    By
+                    <AtomsBaseInput v-model="section.contact.city"
+                                    placeholder="Hvide Sande" />
+                </label>
+            </div>
+
+            <label class="field">
+                Telefonnummer
+                <AtomsBaseInput v-model="section.contact.phone"
+                                placeholder="+45 ..." />
+            </label>
+
+            <label class="field">
+                E-mail
+                <AtomsBaseInput v-model="section.contact.email"
+                                placeholder="kontakt@eksempel.dk" />
+            </label>
+        </template>
     </div>
 </template>
 
@@ -59,6 +76,18 @@
         gap: 12px;
         min-width: 0;
     }
+
+    .source-choice {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        font-size: 13px;
+        cursor: pointer;
+    }
+
+        .source-choice input {
+            margin-top: 2px;
+        }
 
     .help {
         margin: 0;

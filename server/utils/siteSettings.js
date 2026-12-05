@@ -11,6 +11,25 @@ export const defaultSiteSettings = {
     },
     typography: {
         fontFamily: 'system'
+    },
+    footer: {
+        showAddress: true,
+        showPhone: false,
+        showEmail: false,
+        showSocialLinks: false
+    },
+    // Tom farve betyder: brug hjemmesidens standardfarve.
+    headerStyle: {
+        backgroundColor: '',
+        alignment: 'center',
+        spacing: 'normal',
+        logoSize: 'normal'
+    },
+    footerStyle: {
+        backgroundColor: '',
+        alignment: 'center',
+        spacing: 'normal',
+        iconSize: 'normal'
     }
 }
 
@@ -20,20 +39,16 @@ export const fontOptions = {
     classic: 'Georgia, Times New Roman, serif'
 }
 
-// Returnerer sikre og komplette indstillinger.
 export function normalizeSiteSettings(value = {}) {
     return {
         siteName:
-            value.siteName ??
-            defaultSiteSettings.siteName,
+            value.siteName ?? defaultSiteSettings.siteName,
 
         logoUrl:
-            value.logoUrl ??
-            defaultSiteSettings.logoUrl,
+            value.logoUrl ?? defaultSiteSettings.logoUrl,
 
         faviconUrl:
-            value.faviconUrl ??
-            defaultSiteSettings.faviconUrl,
+            value.faviconUrl ?? defaultSiteSettings.faviconUrl,
 
         colors: {
             ...defaultSiteSettings.colors,
@@ -43,11 +58,44 @@ export function normalizeSiteSettings(value = {}) {
         typography: {
             ...defaultSiteSettings.typography,
             ...(value.typography ?? {})
+        },
+
+        footer: Object.fromEntries(
+            Object.entries(defaultSiteSettings.footer).map(
+                ([key, defaultValue]) => [
+                    key,
+                    typeof value.footer?.[key] === 'boolean'
+                        ? value.footer[key]
+                        : defaultValue
+                ]
+            )
+        ),
+
+        // Kun kendte designfelter medtages.
+        headerStyle: {
+            backgroundColor:
+                value.headerStyle?.backgroundColor ?? '',
+            alignment:
+                value.headerStyle?.alignment ?? 'center',
+            spacing:
+                value.headerStyle?.spacing ?? 'normal',
+            logoSize:
+                value.headerStyle?.logoSize ?? 'normal'
+        },
+
+        footerStyle: {
+            backgroundColor:
+                value.footerStyle?.backgroundColor ?? '',
+            alignment:
+                value.footerStyle?.alignment ?? 'center',
+            spacing:
+                value.footerStyle?.spacing ?? 'normal',
+            iconSize:
+                value.footerStyle?.iconSize ?? 'normal'
         }
     }
 }
 
-// Billeder skal komme fra CMS'ets eget mediebibliotek.
 export function isValidMediaUrl(url) {
     return (
         typeof url === 'string' &&
@@ -56,6 +104,40 @@ export function isValidMediaUrl(url) {
             /^\/api\/images\/[a-f0-9]{24}$/i.test(url)
         )
     )
+}
+
+const validHex = value =>
+    typeof value === 'string' &&
+    /^#[0-9a-fA-F]{6}$/.test(value)
+
+const validBackground = value =>
+    value === '' || validHex(value)
+
+function validateDesign(settings) {
+    const header = settings.headerStyle
+    const footer = settings.footerStyle
+
+    if (
+        !header ||
+        !validBackground(header.backgroundColor) ||
+        !['left', 'center', 'right'].includes(header.alignment) ||
+        !['compact', 'normal', 'spacious'].includes(header.spacing) ||
+        !['small', 'normal', 'large'].includes(header.logoSize)
+    ) {
+        return 'Headerens designindstillinger er ugyldige.'
+    }
+
+    if (
+        !footer ||
+        !validBackground(footer.backgroundColor) ||
+        !['left', 'center', 'right'].includes(footer.alignment) ||
+        !['compact', 'normal', 'spacious'].includes(footer.spacing) ||
+        !['small', 'normal', 'large'].includes(footer.iconSize)
+    ) {
+        return 'Footerens designindstillinger er ugyldige.'
+    }
+
+    return ''
 }
 
 export function validateSiteSettings(settings) {
@@ -77,7 +159,7 @@ export function validateSiteSettings(settings) {
     for (const [name, value] of Object.entries(
         settings.colors ?? {}
     )) {
-        if (!/^#[0-9a-fA-F]{6}$/.test(value)) {
+        if (!validHex(value)) {
             return `Farven "${name}" skal være en gyldig HEX-farve.`
         }
     }
@@ -91,5 +173,14 @@ export function validateSiteSettings(settings) {
         return 'Vælg en af de tilgængelige skrifttyper.'
     }
 
-    return ''
+    if (
+        !settings.footer ||
+        Object.keys(defaultSiteSettings.footer).some(
+            key => typeof settings.footer[key] !== 'boolean'
+        )
+    ) {
+        return 'Footerindstillingerne er ugyldige.'
+    }
+
+    return validateDesign(settings)
 }
