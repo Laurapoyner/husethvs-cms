@@ -1,6 +1,6 @@
 ﻿
 <script setup>
-    import { ref, watch } from 'vue'
+    import { ref, nextTick, onBeforeUnmount } from 'vue'
 
     const props = defineProps({
         multiple: {
@@ -16,309 +16,627 @@
     const emit = defineEmits(['select'])
 
     const isOpen = ref(false)
-    const selectedIds = ref([])
+    const openButton = ref(null)
+    const searchInput = ref(null)
+    const modalDialog = ref(null)
+
+    const search = ref('')
+    const page = ref(1)
+    const images = ref([])
+    const total = ref(0)
+    const totalPages = ref(0)
+
+    const loading = ref(false)
+    const errorMessage = ref('')
     const selectionError = ref('')
+    const selectedImages = ref([])
 
-    const {
-        data: images,
-        status,
-        error,
-        refresh
-    } = await useFetch('/api/admin/images', {
-        server: false,
-        immediate: false,
-        default: () => []
-    })
+    let requestId = 0
+    let previousOverflow = ''
 
-    // Rydder valg og fejl, når biblioteket lukkes.
-    watch(isOpen, open => {
-        if (!open) {
-            selectedIds.value = []
-            selectionError.value = ''
-        }
-    })
-
-    async function loadImages() {
+    // Åbner mediebiblioteket direkte som modal.
+    async function openLibrary() {
+        search.value = ''
+        page.value = 1
+        selectedImages.value = []
+        errorMessage.value = ''
         selectionError.value = ''
-        await refresh()
+
+        previousOverflow = document.body.style.overflow
+        document.body.style.overflow = 'hidden'
+
+        isOpen.value = true
+
+        await nextTick()
+        searchInput.value?.focus()
+
+        await loadImages()
     }
 
-    async function toggleLibrary() {
-        isOpen.value = !isOpen.value
+    // Lukker modal og genskaber scrolling.
+    function closeLibrary() {
+        requestId++
+        isOpen.value = false
+        loading.value = false
+        selectedImages.value = []
 
-        if (isOpen.value) {
-            await loadImages()
+        document.body.style.overflow = previousOverflow
+
+        nextTick(() => openButton.value?.focus())
+    }
+
+    // Henter billeder fra det eksisterende API.
+    async function loadImages() {
+        const currentRequest = ++requestId
+
+        loading.value = true
+        errorMessage.value = ''
+
+        try {
+            const response = await $fetch('/api/admin/images', {
+                query: {
+                    view: 'library',
+                    q: search.value.trim(),
+                    page: page.value,
+                    limit: 24
+                }
+            })
+
+            if (currentRequest !== requestId) return
+
+            images.value = response.images ?? []
+            total.value = response.total ?? 0
+            totalPages.value = response.totalPages ?? 0
+        } catch {
+            if (currentRequest === requestId) {
+                errorMessage.value = 'Billederne kunne ikke hentes.'
+            }
+        } finally {
+            if (currentRequest === requestId) {
+                loading.value = false
+            }
         }
     }
 
+    // Starter en ny søgning fra side 1.
+    async function searchImages() {
+        page.value = 1
+        await loadImages()
+    }
+
+    // Skifter side.
+    async function changePage(direction) {
+        const nextPage = page.value + direction
+
+        if (nextPage < 1 || nextPage > totalPages.value) {
+            return
+        }
+
+        page.value = nextPage
+        await loadImages()
+    }
+
+    // Er billedet allerede valgt?
+    function isSelected(id) {
+        return selectedImages.value.some(image => image.id === id)
+    }
+
+    // Vælger et billede.
     function selectImage(image) {
+        // Enkeltbillede: returner URL direkte.
         if (!props.multiple) {
             emit('select', image.url)
-            isOpen.value = false
+            closeLibrary()
             return
         }
 
-        const isSelected = selectedIds.value.includes(image.id)
+        // Flere billeder: tilføj eller fjern fra valget.
+        const index = selectedImages.value.findIndex(
+            item => item.id === image.id
+        )
 
-        if (isSelected) {
-            selectedIds.value = selectedIds.value.filter(
-                id => id !== image.id
-            )
-
+        if (index !== -1) {
+            selectedImages.value.splice(index, 1)
             selectionError.value = ''
             return
         }
 
-        if (selectedIds.value.length >= props.maxSelection) {
+        if (selectedImages.value.length >= props.maxSelection) {
             selectionError.value =
-                props.maxSelection === 0
-                    ? 'Der er ikke plads til flere billeder i galleriet.'
-                    : `Du kan højst vælge ${props.maxSelection} billeder ad gangen.`
+                `Du kan højst vælge ${props.maxSelection} billeder.`
             return
         }
 
-        selectedIds.value.push(image.id)
+        selectedImages.value.push({
+            id: image.id,
+            url: image.url
+        })
+
         selectionError.value = ''
     }
 
+    // Sender valgte billeder tilbage til galleriet.
     function confirmSelection() {
-        if (selectedIds.value.length === 0) {
-            selectionError.value =
-                'Vælg mindst ét billede først.'
+        if (selectedImages.value.length === 0) return
+
+        const result = selectedImages.value.map(image => ({
+            url: image.url,
+            alt: ''
+        }))
+
+        emit('select', result)
+        closeLibrary()
+    }
+
+    // Escape lukker vinduet, Tab bliver i vinduet.
+    function handleKeys(event) {
+        if (event.key === 'Escape') {
+            event.preventDefault()
+            closeLibrary()
             return
         }
 
-        const selectedImages = images.value
-            .filter(image => selectedIds.value.includes(image.id))
-            .map(image => ({
-                url: image.url,
-                alt: ''
-            }))
+        if (event.key !== 'Tab' || !modalDialog.value) return
 
-        emit('select', selectedImages)
-        isOpen.value = false
+        const buttons = Array.from(
+            modalDialog.value.querySelectorAll(
+                'button:not([disabled]), input:not([disabled])'
+            )
+        )
+
+        if (buttons.length === 0) return
+
+        const first = buttons[0]
+        const last = buttons[buttons.length - 1]
+
+        if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault()
+            last.focus()
+        } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault()
+            first.focus()
+        }
     }
+
+    // Ryd op, hvis komponenten fjernes.
+    onBeforeUnmount(() => {
+        requestId++
+
+        if (isOpen.value) {
+            document.body.style.overflow = previousOverflow
+        }
+    })
 </script>
 
 <template>
     <div class="media-library">
-        <AtomsBaseButton variant="secondary"
-                         @click="toggleLibrary">
-            {{
-                isOpen
-                    ? 'Luk mediebibliotek'
-                    : 'Vælg fra mediebibliotek'
-            }}
-        </AtomsBaseButton>
+        <!-- Åbn hele biblioteket direkte -->
+        <button ref="openButton"
+                type="button"
+                class="open-button"
+                :disabled="multiple && maxSelection <= 0"
+                @click="openLibrary">
+            Vælg fra mediebibliotek
+        </button>
 
-        <div v-if="isOpen" class="library-content">
-            <div class="library-header">
-                <div>
-                    <h3>Mediebibliotek</h3>
+        <!-- Modalvindue -->
+        <Teleport to="body">
+            <div v-if="isOpen"
+                 class="modal-backdrop"
+                 @click.self="closeLibrary">
+                <section ref="modalDialog"
+                         class="media-modal"
+                         role="dialog"
+                         aria-modal="true"
+                         aria-labelledby="modal-title"
+                         @keydown="handleKeys">
+                    <header class="modal-header">
+                        <div>
+                            <h2 id="modal-title">Mediebibliotek</h2>
 
-                    <p v-if="multiple">
-                        Vælg de billeder, du vil tilføje.
+                            <p v-if="multiple">
+                                Vælg de billeder, du vil tilføje.
+                            </p>
+
+                            <p v-else>
+                                Vælg et billede.
+                            </p>
+                        </div>
+
+                        <button type="button"
+                                class="close-button"
+                                aria-label="Luk"
+                                @click="closeLibrary">
+                            ×
+                        </button>
+                    </header>
+
+                    <!-- Søgning -->
+                    <form class="search-form"
+                          @submit.prevent="searchImages">
+                        <input ref="searchInput"
+                               v-model="search"
+                               type="search"
+                               placeholder="Søg efter billeder..."
+                               aria-label="Søg efter billeder" />
+
+                        <button type="submit"
+                                :disabled="loading">
+                            Søg
+                        </button>
+                    </form>
+
+                    <!-- Status -->
+                    <div class="library-status">
+                        <span>{{ total }} billeder fundet</span>
+
+                        <span v-if="multiple">
+                            {{ selectedImages.length }} valgt
+                        </span>
+                    </div>
+
+                    <!-- Billed-grid -->
+                    <div class="modal-content">
+                        <p v-if="loading">
+                            Henter billeder...
+                        </p>
+
+                        <p v-else-if="errorMessage" class="error">
+                            {{ errorMessage }}
+                        </p>
+
+                        <p v-else-if="images.length === 0">
+                            Ingen billeder fundet.
+                        </p>
+
+                        <div v-else class="image-grid">
+                            <button v-for="image in images"
+                                    :key="image.id"
+                                    type="button"
+                                    class="image-card"
+                                    :class="{ selected: isSelected(image.id) }"
+                                    :aria-pressed="multiple ? isSelected(image.id) : undefined"
+                                    @click="selectImage(image)">
+                                <img :src="image.url"
+                                     :alt="image.filename"
+                                     loading="lazy" />
+
+                                <span class="filename">
+                                    {{ image.filename }}
+                                </span>
+
+                                <span v-if="multiple && isSelected(image.id)"
+                                      class="checkmark">
+                                    ✓
+                                </span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Sideinddeling -->
+                    <div v-if="totalPages > 1"
+                         class="pagination">
+                        <button type="button"
+                                :disabled="loading || page <= 1"
+                                @click="changePage(-1)">
+                            Forrige
+                        </button>
+
+                        <span>
+                            Side {{ page }} af {{ totalPages }}
+                        </span>
+
+                        <button type="button"
+                                :disabled="loading || page >= totalPages"
+                                @click="changePage(1)">
+                            Næste
+                        </button>
+                    </div>
+
+                    <p v-if="selectionError" class="error">
+                        {{ selectionError }}
                     </p>
-                </div>
 
-                <AtomsBaseButton variant="secondary"
-                                 :disabled="status === 'pending'"
-                                 @click="loadImages">
-                    {{
-                        status === 'pending'
-                            ? 'Henter...'
-                            : 'Opdater'
-                    }}
-                </AtomsBaseButton>
+                    <!-- Handlinger -->
+                    <footer class="modal-footer">
+                        <span v-if="multiple">
+                            {{ selectedImages.length }} billeder valgt
+                        </span>
+
+                        <span v-else>
+                            Klik på et billede for at vælge det.
+                        </span>
+
+                        <div class="footer-actions">
+                            <button type="button"
+                                    class="cancel-button"
+                                    @click="closeLibrary">
+                                Annuller
+                            </button>
+
+                            <button v-if="multiple"
+                                    type="button"
+                                    class="confirm-button"
+                                    :disabled="selectedImages.length === 0"
+                                    @click="confirmSelection">
+                                Tilføj {{ selectedImages.length }} billeder
+                            </button>
+                        </div>
+                    </footer>
+                </section>
             </div>
-
-            <p v-if="status === 'pending'"
-               role="status">
-                Henter billeder...
-            </p>
-
-            <MoleculesAlertMessage v-else-if="error"
-                                   variant="error">
-                Mediebiblioteket kunne ikke hentes.
-                Kontrollér forbindelsen og prøv at
-                klikke på Opdater. Hvis problemet
-                fortsætter, kan din administratorsession
-                være udløbet.
-            </MoleculesAlertMessage>
-
-            <p v-else-if="images.length === 0">
-                Der er endnu ikke uploadet billeder.
-            </p>
-
-            <template v-else>
-                <MoleculesAlertMessage v-if="selectionError"
-                                       variant="error">
-                    {{ selectionError }}
-                </MoleculesAlertMessage>
-
-                <div class="image-grid">
-                    <button v-for="image in images"
-                            :key="image.id"
-                            type="button"
-                            class="image-card"
-                            :class="{
-                            'image-card--selected':
-                                selectedIds.includes(image.id)
-                        }"
-                            :title="image.filename"
-                            :aria-pressed="
-                            multiple
-                                ? selectedIds.includes(image.id)
-                                : undefined
-                        "
-                            @click="selectImage(image)">
-                        <img :src="image.url"
-                             :alt="image.filename"
-                             loading="lazy" />
-
-                        <span class="image-name">
-                            {{ image.filename }}
-                        </span>
-
-                        <span v-if="
-                                multiple &&
-                                selectedIds.includes(image.id)
-                            "
-                              class="selected-indicator">
-                            ✓
-                        </span>
-                    </button>
-                </div>
-
-                <div v-if="multiple" class="library-footer">
-                    <span>
-                        {{ selectedIds.length }} valgt
-                    </span>
-
-                    <AtomsBaseButton variant="primary"
-                                     :disabled="selectedIds.length === 0"
-                                     @click="confirmSelection">
-                        Tilføj {{ selectedIds.length }} billeder
-                    </AtomsBaseButton>
-                </div>
-            </template>
-        </div>
+        </Teleport>
     </div>
 </template>
 
 <style scoped>
     .media-library {
+        width: 100%;
+    }
+
+    .open-button {
+        width: 100%;
+        min-height: 46px;
+        padding: 11px 16px;
+        border: 1px solid var(--ui-border, #ddd);
+        border-radius: 10px;
+        background: white;
+        color: #222;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+        .open-button:hover {
+            background: #f5f4f1;
+        }
+
+        .open-button:disabled {
+            opacity: .5;
+            cursor: not-allowed;
+        }
+
+    /* Modal over hele siden */
+    .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        box-sizing: border-box;
+        background: rgb(0 0 0 / 60%);
+    }
+
+    .media-modal {
         display: flex;
         flex-direction: column;
-        gap: 12px;
-        width: 100%;
-        min-width: 0;
+        gap: 16px;
+        width: min(1050px, 100%);
+        max-height: 90vh;
+        min-height: 0;
+        padding: 24px;
+        box-sizing: border-box;
+        overflow: hidden;
+        border-radius: 16px;
+        background: white;
+        color: #222;
+        box-shadow: 0 24px 70px rgb(0 0 0 / 25%);
     }
 
-    .library-content {
-        padding: 12px;
-        background: var(--ui-surface, white);
-        border: 1px solid var(--ui-border, #ddd);
-        border-radius: var(--ui-radius-md, 8px);
-    }
-
-    .library-header {
+    /* Header */
+    .modal-header {
         display: flex;
         justify-content: space-between;
         align-items: flex-start;
-        gap: 12px;
-        margin-bottom: 16px;
+        gap: 16px;
     }
 
-        .library-header h3 {
-            margin: 0;
-            font-size: 14px;
+        .modal-header h2 {
+            margin: 0 0 6px;
+            font-size: 24px;
         }
 
-        .library-header p {
-            margin: 4px 0 0;
-            font-size: 12px;
-            color: var(--ui-muted, #666);
+        .modal-header p {
+            margin: 0;
+            font-size: 14px;
+            color: #666;
         }
+
+    .close-button {
+        width: 42px;
+        height: 42px;
+        flex-shrink: 0;
+        border: 1px solid #ddd;
+        border-radius: 50%;
+        background: white;
+        color: #222;
+        font-size: 26px;
+        cursor: pointer;
+    }
+
+    /* Søgning */
+    .search-form {
+        display: flex;
+        gap: 10px;
+    }
+
+        .search-form input {
+            flex: 1;
+            min-width: 0;
+            min-height: 46px;
+            padding: 10px 14px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            background: white;
+            color: #222;
+            font: inherit;
+        }
+
+        .search-form button,
+        .confirm-button {
+            min-height: 44px;
+            padding: 10px 18px;
+            border: 0;
+            border-radius: 9px;
+            background: #242321;
+            color: white;
+            font: inherit;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+            .search-form button:disabled,
+            .confirm-button:disabled {
+                opacity: .5;
+                cursor: not-allowed;
+            }
+
+    .library-status {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        font-size: 13px;
+        color: #666;
+    }
+
+    /* Billeder */
+    .modal-content {
+        flex: 1;
+        min-height: 150px;
+        overflow-y: auto;
+        padding: 4px;
+    }
 
     .image-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
-        gap: 8px;
+        grid-template-columns: repeat( auto-fill, minmax(145px, 1fr) );
+        gap: 12px;
     }
 
     .image-card {
         position: relative;
         display: flex;
         flex-direction: column;
-        gap: 5px;
+        gap: 8px;
         min-width: 0;
-        padding: 6px;
-        background: white;
+        padding: 8px;
         border: 2px solid #e5e7eb;
-        border-radius: 7px;
+        border-radius: 10px;
+        background: white;
+        color: #222;
         text-align: left;
         cursor: pointer;
     }
 
         .image-card:hover {
-            background: #f8fafc;
             border-color: #9ca3af;
         }
 
-    .image-card--selected {
-        border-color: #2563eb;
-        background: #eff6ff;
-    }
+        .image-card.selected {
+            border-color: #2563eb;
+            background: #eff6ff;
+        }
 
-    .image-card:focus-visible {
-        outline: 2px solid #2563eb;
-        outline-offset: 2px;
-    }
+        .image-card img {
+            width: 100%;
+            height: 130px;
+            object-fit: contain;
+        }
 
-    .image-card img {
-        width: 100%;
-        height: 85px;
-        object-fit: contain;
-    }
-
-    .image-name {
+    .filename {
         width: 100%;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-        font-size: 11px;
-        color: #666;
+        font-size: 12px;
+        color: #555;
     }
 
-    .selected-indicator {
+    .checkmark {
         position: absolute;
-        top: 4px;
-        right: 4px;
+        top: 5px;
+        right: 5px;
         display: grid;
         place-items: center;
-        width: 23px;
-        height: 23px;
+        width: 24px;
+        height: 24px;
         border-radius: 50%;
         background: #2563eb;
         color: white;
-        font-size: 14px;
         font-weight: bold;
     }
 
-    .library-footer {
+    /* Sideinddeling */
+    .pagination {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        flex-wrap: wrap;
+        font-size: 13px;
+    }
+
+        .pagination button,
+        .cancel-button {
+            min-height: 42px;
+            padding: 9px 16px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            background: white;
+            color: #222;
+            font: inherit;
+            cursor: pointer;
+        }
+
+            .pagination button:disabled {
+                opacity: .4;
+                cursor: not-allowed;
+            }
+
+    /* Footer */
+    .modal-footer {
         display: flex;
         justify-content: space-between;
         align-items: center;
-        gap: 12px;
+        gap: 14px;
         flex-wrap: wrap;
-        margin-top: 16px;
-        padding-top: 12px;
+        padding-top: 16px;
         border-top: 1px solid #e5e7eb;
+        font-size: 13px;
     }
 
-        .library-footer span {
-            font-size: 12px;
-            color: #555;
+        .modal-footer span {
+            color: #666;
         }
+
+    .footer-actions {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .error {
+        color: #b42318;
+    }
+
+    @media (max-width: 600px) {
+        .modal-backdrop {
+            padding: 8px;
+        }
+
+        .media-modal {
+            max-height: 95vh;
+            padding: 14px;
+        }
+
+        .image-grid {
+            grid-template-columns: repeat( 2, minmax(0, 1fr) );
+        }
+
+        .image-card img {
+            height: 100px;
+        }
+    }
 </style>

@@ -16,15 +16,36 @@
         <!-- SIDER -->
         <div class="dashboard-card">
             <h2>Sider og indhold</h2>
-            <p>Opret en ny side, eller fortsæt med at redigere en eksisterende.</p>
+            <p>
+                Opret en ny side, eller fortsæt med at redigere
+                en eksisterende.
+            </p>
 
             <div class="dashboard-actions">
-                <NuxtLink to="/admin/pages" class="dashboard-link dashboard-link--primary">
+                <NuxtLink to="/admin/pages"
+                          class="dashboard-link dashboard-link--primary">
                     Administrer sider
                 </NuxtLink>
 
-                <NuxtLink to="/admin/pages/create" class="dashboard-link dashboard-link--secondary">
+                <NuxtLink to="/admin/pages/create"
+                          class="dashboard-link dashboard-link--secondary">
                     + Opret ny side
+                </NuxtLink>
+            </div>
+        </div>
+
+        <!-- MEDIEBIBLIOTEK -->
+        <div class="dashboard-card">
+            <h2>Mediebibliotek</h2>
+            <p>
+                Upload billeder, rediger ALT-tekster og se,
+                hvor der mangler billedbeskrivelser.
+            </p>
+
+            <div class="dashboard-actions">
+                <NuxtLink to="/admin/images"
+                          class="dashboard-link dashboard-link--secondary">
+                    Åbn mediebibliotek
                 </NuxtLink>
             </div>
         </div>
@@ -32,10 +53,13 @@
         <!-- HJEMMESIDEINDSTILLINGER -->
         <div class="dashboard-card">
             <h2>Hjemmesideindstillinger</h2>
-            <p>Administrer logo, favicon, farver og typografi.</p>
+            <p>
+                Administrer logo, favicon, farver og typografi.
+            </p>
 
             <div class="dashboard-actions">
-                <NuxtLink to="/admin/settings" class="dashboard-link dashboard-link--secondary">
+                <NuxtLink to="/admin/settings"
+                          class="dashboard-link dashboard-link--secondary">
                     Rediger indstillinger
                 </NuxtLink>
             </div>
@@ -44,10 +68,14 @@
         <!-- VIRKSOMHEDSDATA -->
         <div class="dashboard-card">
             <h2>Virksomhedsdata og SEO</h2>
-            <p>Administrer virksomhedens oplysninger og strukturerede data til søgemaskiner.</p>
+            <p>
+                Administrer virksomhedens oplysninger og
+                strukturerede data til søgemaskiner.
+            </p>
 
             <div class="dashboard-actions">
-                <NuxtLink to="/admin/structured-data" class="dashboard-link dashboard-link--secondary">
+                <NuxtLink to="/admin/structured-data"
+                          class="dashboard-link dashboard-link--secondary">
                     Rediger virksomhedsdata
                 </NuxtLink>
             </div>
@@ -65,7 +93,8 @@
         margin-bottom: var(--ui-space-lg);
     }
 
-        .dashboard-header p, .dashboard-card p {
+        .dashboard-header p,
+        .dashboard-card p {
             color: var(--ui-muted);
         }
 
