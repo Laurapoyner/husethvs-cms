@@ -1,4 +1,4 @@
-
+ï»¿
 <script setup>
     import SectionDesignFrame from '~/components/sections/SectionDesignFrame.vue'
     import HeroSection from '~/components/sections/HeroSection.vue'
@@ -26,14 +26,14 @@
     // Genbrug det eksisterende API med virksomhedsoplysninger.
     const { data: siteSettings } = await useFetch('/api/site-settings')
 
-    // Vælg kontaktoplysninger ud fra modulets indstilling.
+    // VÃ¦lg kontaktoplysninger ud fra modulets indstilling.
     function contactFor(section) {
         return section.useBusinessDefaults === true
             ? (siteSettings.value?.standardContact ?? {})
             : (section.contact ?? {})
     }
 
-    // Vælg åbningstider ud fra modulets indstilling.
+    // VÃ¦lg Ã¥bningstider ud fra modulets indstilling.
     function hoursFor(section) {
         return section.useBusinessDefaults === true
             ? (siteSettings.value?.standardHours ?? [])
@@ -85,7 +85,7 @@
                      :text="section.text"
                      :heading-level="section.headingLevel || 'h2'" />
 
-        <!-- Brug standardåbningstider eller egne tider -->
+        <!-- Brug standardÃ¥bningstider eller egne tider -->
         <OpeningHoursSection v-else-if="section.type === 'openingHours'"
                              :title="section.title"
                              :text="section.text"
