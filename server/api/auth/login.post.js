@@ -1,23 +1,26 @@
 
-import { verifyAdminPassword } from '../../utils/verifyAdminPassword.js'
+import {
+    verifyAdminPassword
+} from '../../utils/verifyAdminPassword.js'
 
 import {
     checkLoginRateLimit,
     recordFailedLogin,
+    recordSuccessfulLogin,
     resetLoginAttempts
 } from '../../utils/loginRateLimit.js'
 
-export default defineEventHandler(async (event) => {
+export default defineEventHandler(async event => {
 
-    // Kontrollerer om IP-adressen er blokeret
-    checkLoginRateLimit(event)
+    // Kontrollér blokering inden password behandles.
+    await checkLoginRateLimit(event)
 
-    // Henter loginoplysninger
     const body = await readBody(event)
+
     const email = body?.email
     const password = body?.password
 
-    // Henter administratorens oplysninger fra .env
+    // Eksisterende administrator fra miljøvariabler.
     const adminEmail = process.env.ADMIN_EMAIL
     const passwordHash = process.env.ADMIN_PASSWORD_HASH
 
@@ -28,9 +31,10 @@ export default defineEventHandler(async (event) => {
         })
     }
 
-    // Kontrollerer loginoplysningerne
+    // Samme adgangskodekontrol som tidligere.
     const validEmail =
-        typeof email === 'string' && email === adminEmail
+        typeof email === 'string' &&
+        email === adminEmail
 
     const validPassword =
         typeof password === 'string' &&
@@ -38,8 +42,8 @@ export default defineEventHandler(async (event) => {
 
     if (!validEmail || !validPassword) {
 
-        // Registrerer mislykket loginforsøg
-        recordFailedLogin(event)
+        // NYT: Gem forsøget i MongoDB.
+        await recordFailedLogin(event)
 
         throw createError({
             statusCode: 401,
@@ -47,7 +51,7 @@ export default defineEventHandler(async (event) => {
         })
     }
 
-    // Opretter session ved korrekt login
+    // Behold eksisterende administratorsession.
     await setUserSession(event, {
         user: {
             email: adminEmail,
@@ -55,8 +59,9 @@ export default defineEventHandler(async (event) => {
         }
     })
 
-    // Nulstiller antallet af mislykkede forsøg
-    resetLoginAttempts(event)
+    // NYT: Nulstil tæller og registrér godkendt login.
+    await resetLoginAttempts(event)
+    await recordSuccessfulLogin(event)
 
     return { success: true }
 })
