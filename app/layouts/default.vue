@@ -16,6 +16,7 @@
         {
             default: () => ({
                 siteName: 'HUSET',
+                footerAddress: '',
                 logoUrl: '',
                 faviconUrl: '',
                 colors: {
@@ -118,7 +119,10 @@
                 {{ siteSettings?.siteName || store.name }}
             </p>
 
-            <p>{{ store.address }}</p>
+            <!-- Adressen hentes nu fra MongoDB -->
+            <p v-if="siteSettings?.footerAddress">
+                {{ siteSettings.footerAddress }}
+            </p>
         </footer>
     </div>
 </template>
