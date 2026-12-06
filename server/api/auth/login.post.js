@@ -11,8 +11,7 @@ import {
 } from '../../utils/loginRateLimit.js'
 
 export default defineEventHandler(async event => {
-
-    // Kontrollér blokering inden password behandles.
+    // Rate limiting kontrolleres før request-body læses.
     await checkLoginRateLimit(event)
 
     const body = await readBody(event)
@@ -31,7 +30,6 @@ export default defineEventHandler(async event => {
         })
     }
 
-    // Samme adgangskodekontrol som tidligere.
     const validEmail =
         typeof email === 'string' &&
         email === adminEmail
@@ -41,9 +39,9 @@ export default defineEventHandler(async event => {
         verifyAdminPassword(password, passwordHash)
 
     if (!validEmail || !validPassword) {
-
-        // NYT: Gem forsøget i MongoDB.
-        await recordFailedLogin(event)
+        // Sender e-mailen til logfunktionen, som straks
+        // maskerer den. Adgangskoden sendes ALDRIG til loggen.
+        await recordFailedLogin(event, email)
 
         throw createError({
             statusCode: 401,
@@ -51,7 +49,7 @@ export default defineEventHandler(async event => {
         })
     }
 
-    // Behold eksisterende administratorsession.
+    // Behold den eksisterende administratorsession.
     await setUserSession(event, {
         user: {
             email: adminEmail,
@@ -59,9 +57,8 @@ export default defineEventHandler(async event => {
         }
     })
 
-    // NYT: Nulstil tæller og registrér godkendt login.
     await resetLoginAttempts(event)
-    await recordSuccessfulLogin(event)
+    await recordSuccessfulLogin(event, email)
 
     return { success: true }
 })

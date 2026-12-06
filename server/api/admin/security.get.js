@@ -2,12 +2,12 @@
 import { getDatabase } from '../../utils/mongodb.js'
 import { requireAdmin } from '../../utils/requireAdmin.js'
 
-export default defineEventHandler(async event => {
+const RETENTION_DAYS = 30
 
+export default defineEventHandler(async event => {
     // Kun administrator må se loginhistorikken.
     await requireAdmin(event)
 
-    // Undgå cache af følsomme oplysninger.
     setResponseHeader(
         event,
         'Cache-Control',
@@ -17,59 +17,295 @@ export default defineEventHandler(async event => {
     const db = await getDatabase()
     const collection = db.collection('loginEvents')
 
-    const since = new Date(
+    const since7Days = new Date(
         Date.now() - 7 * 24 * 60 * 60 * 1000
     )
 
+    const since30Days = new Date(
+        Date.now() -
+        RETENTION_DAYS * 24 * 60 * 60 * 1000
+    )
+
+    // Fælles opdeling til ældre logs,
+    // som ikke havde et korrekt interval.
+    const quarterHour = {
+        $dateTrunc: {
+            date: '$createdAt',
+            unit: 'minute',
+            binSize: 15
+        }
+    }
+
     const [
-        events,
+        groups,
         failedLast7Days,
         successfulLast7Days
     ] = await Promise.all([
-
-        // Kun nødvendige felter og maks. 50 hændelser.
-        collection.find(
-            {},
+        collection.aggregate([
             {
-                projection: {
-                    createdAt: 1,
-                    result: 1,
-                    ip: 1,
-                    country: 1,
-                    blocked: 1
+                $match: {
+                    createdAt: {
+                        $gte: since30Days
+                    }
                 }
+            },
+
+            {
+                $sort: {
+                    createdAt: -1
+                }
+            },
+
+            // Godkendte login skal vises separat.
+            // Mislykkede login grupperes efter IP.
+            {
+                $set: {
+                    groupWindow: {
+                        $cond: [
+                            {
+                                $eq: [
+                                    '$result',
+                                    'success'
+                                ]
+                            },
+
+                            '$_id',
+
+                            {
+                                $cond: [
+                                    // Gamle logs uden IP:
+                                    // gruppér efter kvarter.
+                                    {
+                                        $eq: [
+                                            {
+                                                $ifNull: [
+                                                    '$ip',
+                                                    null
+                                                ]
+                                            },
+                                            null
+                                        ]
+                                    },
+
+                                    quarterHour,
+
+                                    // Nye logs med IP:
+                                    // brug faktisk rate-limit-vindue.
+                                    {
+                                        $ifNull: [
+                                            '$windowStartedAt',
+                                            quarterHour
+                                        ]
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+
+                    groupKind: {
+                        $cond: [
+                            {
+                                $eq: [
+                                    '$result',
+                                    'success'
+                                ]
+                            },
+                            'success',
+                            'attempts'
+                        ]
+                    }
+                }
+            },
+
+            // Først samles forsøg pr. e-mail.
+            {
+                $group: {
+                    _id: {
+                        ip: '$ip',
+                        window: '$groupWindow',
+                        kind: '$groupKind',
+                        email: {
+                            $ifNull: [
+                                '$emailMasked',
+                                null
+                            ]
+                        }
+                    },
+
+                    ip: { $first: '$ip' },
+                    country: { $first: '$country' },
+
+                    firstAt: {
+                        $min: '$createdAt'
+                    },
+
+                    lastAt: {
+                        $max: '$createdAt'
+                    },
+
+                    attempts: {
+                        $sum: 1
+                    },
+
+                    failures: {
+                        $sum: {
+                            $cond: [
+                                {
+                                    $eq: [
+                                        '$result',
+                                        'failed'
+                                    ]
+                                },
+                                1,
+                                0
+                            ]
+                        }
+                    },
+
+                    successes: {
+                        $sum: {
+                            $cond: [
+                                {
+                                    $eq: [
+                                        '$result',
+                                        'success'
+                                    ]
+                                },
+                                1,
+                                0
+                            ]
+                        }
+                    },
+
+                    reachedLimit: {
+                        $max: {
+                            $cond: [
+                                {
+                                    $eq: [
+                                        '$blocked',
+                                        true
+                                    ]
+                                },
+                                1,
+                                0
+                            ]
+                        }
+                    }
+                }
+            },
+
+            // Derefter samles alle e-mails
+            // under den samme IP og periode.
+            {
+                $group: {
+                    _id: {
+                        ip: '$_id.ip',
+                        window: '$_id.window',
+                        kind: '$_id.kind'
+                    },
+
+                    ip: { $first: '$ip' },
+                    country: { $first: '$country' },
+
+                    firstAt: {
+                        $min: '$firstAt'
+                    },
+
+                    lastAt: {
+                        $max: '$lastAt'
+                    },
+
+                    attempts: {
+                        $sum: '$attempts'
+                    },
+
+                    failures: {
+                        $sum: '$failures'
+                    },
+
+                    successes: {
+                        $sum: '$successes'
+                    },
+
+                    reachedLimit: {
+                        $max: '$reachedLimit'
+                    },
+
+                    emails: {
+                        $push: {
+                            email: '$_id.email',
+                            attempts: '$attempts'
+                        }
+                    }
+                }
+            },
+
+            {
+                $sort: {
+                    lastAt: -1
+                }
+            },
+
+            {
+                $limit: 50
             }
-        )
-            .sort({ createdAt: -1 })
-            .limit(50)
-            .toArray(),
+        ]).toArray(),
 
         collection.countDocuments({
             result: 'failed',
-            createdAt: { $gte: since }
+            createdAt: {
+                $gte: since7Days
+            }
         }),
 
         collection.countDocuments({
             result: 'success',
-            createdAt: { $gte: since }
+            createdAt: {
+                $gte: since7Days
+            }
         })
     ])
 
     return {
-        retentionDays: 30,
+        retentionDays: RETENTION_DAYS,
 
         summary: {
             failedLast7Days,
             successfulLast7Days
         },
 
-        events: events.map(item => ({
-            id: item._id.toString(),
-            createdAt: item.createdAt,
-            result: item.result,
-            ip: item.ip ?? null,
-            country: item.country ?? null,
-            blocked: item.blocked === true
+        groups: groups.map((group, index) => ({
+            id: `login-group-${index}`,
+
+            ip: group.ip ?? null,
+            country: group.country ?? null,
+
+            firstAt: group.firstAt,
+            lastAt: group.lastAt,
+
+            attempts: group.attempts,
+            failures: group.failures,
+            successes: group.successes,
+
+            status:
+                group.successes > 0
+                    ? 'success'
+                    : group.reachedLimit > 0
+                        ? 'blocked'
+                        : 'failed',
+
+            emails: (group.emails ?? [])
+                .map(item => ({
+                    label:
+                        item.email ||
+                        'Ikke registreret',
+
+                    attempts: item.attempts
+                }))
+                .sort(
+                    (a, b) =>
+                        b.attempts - a.attempts
+                )
         }))
     }
 })

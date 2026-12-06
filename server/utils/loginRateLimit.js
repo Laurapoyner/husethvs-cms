@@ -13,9 +13,27 @@ const LOG_RETENTION_SECONDS = 30 * 24 * 60 * 60
 
 let indexesPromise
 
-// Opret indeks til automatisk sletning.
-// MongoDB sletter loginlogs efter 30 dage
-// og udløbne blokeringer efter 15 minutter.
+// Gem kun en maskeret e-mail i loginhistorikken.
+export function maskAttemptedEmail(value) {
+    if (typeof value !== 'string') return null
+
+    const email = value.trim().toLowerCase()
+
+    if (
+        email.length > 254 ||
+        !/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(email)
+    ) {
+        return null
+    }
+
+    const [localPart, domain] = email.split('@')
+
+    return `${localPart.slice(0, 2)}***@${domain}`
+}
+
+// Opret MongoDB-indekser.
+// Loginlogs slettes efter 30 dage.
+// Udløbne tællere slettes automatisk.
 async function securityCollections() {
     const db = await getDatabase()
 
@@ -23,7 +41,10 @@ async function securityCollections() {
         indexesPromise = Promise.all([
             db.collection('loginEvents').createIndex(
                 { createdAt: 1 },
-                { expireAfterSeconds: LOG_RETENTION_SECONDS }
+                {
+                    expireAfterSeconds:
+                        LOG_RETENTION_SECONDS
+                }
             ),
 
             db.collection('loginEvents').createIndex({
@@ -48,53 +69,65 @@ async function securityCollections() {
     }
 }
 
-// Find klientens IP-adresse.
-// På Render bruger vi Cloudflares proxy-header.
-// Lokalt læser vi forbindelsens IP-adresse.
+// Kontrollér, om en værdi faktisk er en IP-adresse.
+function validIP(value) {
+    return typeof value === 'string' &&
+        isIP(value.trim())
+        ? value.trim()
+        : null
+}
+
+// Find IP og land.
 function clientInfo(event) {
     const onRender = process.env.RENDER === 'true'
 
+    // IP-header fra Cloudflare, når siden kører på Render.
     const cloudflareIP = onRender
-        ? getRequestHeader(event, 'cf-connecting-ip')
+        ? validIP(
+            getRequestHeader(event, 'cf-connecting-ip')
+        )
         : null
 
-    const socketIP = getRequestIP(event)
+    // Fallback til den lokale serverforbindelse.
+    const socketIP = validIP(
+        event.node?.req?.socket?.remoteAddress
+    )
 
-    const ip = isIP(cloudflareIP || '')
-        ? cloudflareIP
-        : (
-            isIP(socketIP || '')
-                ? socketIP
-                : null
-        )
+    const h3IP = validIP(getRequestIP(event))
 
-    // Land må kun komme fra den betroede proxy.
-    // Headeren er ikke garanteret på alle requests.
+    const ip = cloudflareIP || socketIP || h3IP
+
+    // VIGTIGT:
+    // Hvis IP'en ikke findes, skal forsøget
+    // STADIG tælle med i rate limiting.
+    const rateLimitKey = ip || 'unknown'
+
     const rawCountry =
-        onRender && isIP(cloudflareIP || '')
+        onRender && cloudflareIP
             ? getRequestHeader(event, 'cf-ipcountry')
             : null
 
     const country =
         typeof rawCountry === 'string' &&
             /^[A-Z]{2}$/.test(rawCountry.toUpperCase()) &&
-            !['XX', 'T1'].includes(rawCountry.toUpperCase())
+            !['XX', 'T1'].includes(
+                rawCountry.toUpperCase()
+            )
             ? rawCountry.toUpperCase()
             : null
 
-    return { ip, country }
+    return { ip, country, rateLimitKey }
 }
 
-// Kontrollér om IP-adressen er blokeret.
+// Kontrollér rate limiting FØR login.
+// Ingen undtagelse ved ukendt IP.
 export async function checkLoginRateLimit(event) {
-    const { ip } = clientInfo(event)
-
-    if (!ip) return
+    const { rateLimitKey } = clientInfo(event)
 
     const { limits } = await securityCollections()
 
     const limit = await limits.findOne({
-        _id: ip
+        _id: rateLimitKey
     })
 
     if (
@@ -110,92 +143,129 @@ export async function checkLoginRateLimit(event) {
     }
 }
 
-// Registrér et mislykket login.
-// Opdateringen af tælleren sker atomisk i MongoDB.
-export async function recordFailedLogin(event) {
-    const { ip, country } = clientInfo(event)
+// Registrér en forkert e-mail eller adgangskode.
+export async function recordFailedLogin(
+    event,
+    attemptedEmail
+) {
+    const {
+        ip,
+        country,
+        rateLimitKey
+    } = clientInfo(event)
 
     const { logs, limits } = await securityCollections()
 
     const now = new Date()
-    let blocked = false
 
-    if (ip) {
-        const after = await limits.findOneAndUpdate(
-            { _id: ip },
-            [
-                {
-                    $set: {
-                        // Start et nyt vindue, når det gamle
-                        // er udløbet. Ellers øges tælleren.
-                        count: {
-                            $cond: [
-                                { $gt: ['$expiresAt', now] },
-                                {
-                                    $add: [
-                                        { $ifNull: ['$count', 0] },
-                                        1
-                                    ]
-                                },
-                                1
-                            ]
-                        },
+    // Opdatér ALTID tælleren i MongoDB.
+    // Operationen er atomisk på dette dokument.
+    const after = await limits.findOneAndUpdate(
+        { _id: rateLimitKey },
+        [
+            {
+                $set: {
+                    count: {
+                        $cond: [
+                            { $gt: ['$expiresAt', now] },
+                            {
+                                $add: [
+                                    { $ifNull: ['$count', 0] },
+                                    1
+                                ]
+                            },
+                            1
+                        ]
+                    },
 
-                        expiresAt: {
-                            $cond: [
-                                { $gt: ['$expiresAt', now] },
-                                '$expiresAt',
-                                new Date(
-                                    now.getTime() + WINDOW_MS
-                                )
-                            ]
-                        }
+                    expiresAt: {
+                        $cond: [
+                            { $gt: ['$expiresAt', now] },
+                            '$expiresAt',
+                            new Date(
+                                now.getTime() + WINDOW_MS
+                            )
+                        ]
                     }
                 }
-            ],
-            {
-                upsert: true,
-                returnDocument: 'after'
             }
-        )
+        ],
+        {
+            upsert: true,
+            returnDocument: 'after'
+        }
+    )
 
-        blocked = (after?.count ?? 0) >= MAX_ATTEMPTS
+    // Fortsæt ikke, hvis tælleren ikke kan læses.
+    if (
+        !after ||
+        typeof after.count !== 'number' ||
+        !(after.expiresAt instanceof Date)
+    ) {
+        throw createError({
+            statusCode: 503,
+            statusMessage:
+                'Loginbeskyttelsen er midlertidigt utilgængelig.'
+        })
     }
 
-    // Gem aldrig adgangskode eller indtastet e-mail.
+    const blocked = after.count >= MAX_ATTEMPTS
+
+    // Samme tidspunkt for de fem forsøg
+    // inden for dette rate-limit-interval.
+    const windowStartedAt = new Date(
+        after.expiresAt.getTime() - WINDOW_MS
+    )
+
     await logs.insertOne({
         createdAt: now,
+        windowStartedAt,
+
         result: 'failed',
+
         ip,
         country,
-        blocked
+        blocked,
+
+        // Gem aldrig den oprindelige e-mail
+        // eller den indtastede adgangskode.
+        emailMasked: maskAttemptedEmail(
+            attemptedEmail
+        )
     })
 }
 
 // Nulstil tælleren efter korrekt login.
 export async function resetLoginAttempts(event) {
-    const { ip } = clientInfo(event)
-
-    if (!ip) return
+    const { rateLimitKey } = clientInfo(event)
 
     const { limits } = await securityCollections()
 
     await limits.deleteOne({
-        _id: ip
+        _id: rateLimitKey
     })
 }
 
-// Registrér et succesfuldt login.
-export async function recordSuccessfulLogin(event) {
+// Godkendte login er selvstændige hændelser.
+export async function recordSuccessfulLogin(
+    event,
+    attemptedEmail
+) {
     const { ip, country } = clientInfo(event)
 
     const { logs } = await securityCollections()
 
     await logs.insertOne({
         createdAt: new Date(),
+
         result: 'success',
+
         ip,
         country,
-        blocked: false
+        blocked: false,
+
+        emailMasked: maskAttemptedEmail(
+            attemptedEmail
+        )
     })
 }

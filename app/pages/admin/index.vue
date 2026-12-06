@@ -7,7 +7,7 @@
         middleware: 'admin'
     })
 
-    // Hent statistik fra MongoDB via dashboard-API'et.
+    // Eksisterende statistik for sider, SEO og billeder.
     const {
         data: dashboard,
         error,
@@ -20,20 +20,16 @@
     const seoStats = computed(() => dashboard.value?.seo)
     const imageStats = computed(() => dashboard.value?.images)
 
-    // Vis en streg, hvis et tal endnu ikke er hentet.
     function numberOrDash(value) {
         return typeof value === 'number' ? value : '—'
     }
 
-    // Omregn antal udfyldte felter til procent.
     function percentage(filled, total) {
-        if (!total || typeof filled !== 'number') {
-            return 0
-        }
+        if (!total || typeof filled !== 'number') return 0
 
         return Math.max(
             0,
-            Math.min(100, Math.round((filled / total) * 100))
+            Math.min(100, Math.round(100 * filled / total))
         )
     }
 
@@ -58,8 +54,7 @@
         )
     )
 
-    // Alle hovedområder bruger de samme emnefarver
-    // som statistikken ovenfor.
+    // Alle områder bruger samme kort-design.
     const cards = [
         {
             id: 'pages',
@@ -108,6 +103,16 @@
                 label: 'SEO på sider',
                 to: '/admin/pages'
             }
+        },
+        {
+            id: 'security',
+            title: 'Sikkerhed',
+            description:
+                'Se godkendte og mislykkede loginforsøg, IP-adresser og eventuelle blokeringer.',
+            main: {
+                label: 'Se sikkerhed',
+                to: '/admin/security'
+            }
         }
     ]
 </script>
@@ -117,31 +122,12 @@
 
         <!-- VELKOMST -->
         <header class="dashboard-intro">
-            <div>
-                <h1>Dashboard</h1>
-
-                <p>
-                    Velkommen til HUSET CMS. Her får du
-                    et hurtigt overblik og nem adgang til
-                    at administrere din hjemmeside.
-                </p>
-            </div>
-
-            <!-- Dekorativ illustration -->
-            <svg class="leaf"
-                 viewBox="0 0 170 130"
-                 fill="none"
-                 aria-hidden="true">
-                <path d="M77 130C84 91 113 53 157 12"
-                      stroke="#d5b9a6"
-                      stroke-width="2" />
-                <path d="M106 78C80 50 91 26 116 10C129 37 128 59 106 78Z"
-                      fill="#ebdbcf" />
-                <path d="M130 42C128 18 143 5 167 2C165 25 153 38 130 42Z"
-                      fill="#ebdbcf" />
-                <path d="M86 111C60 85 34 88 13 103C37 124 64 129 86 111Z"
-                      fill="#ebdbcf" />
-            </svg>
+            <h1>Dashboard</h1>
+            <p>
+                Velkommen til HUSET CMS. Her får du et hurtigt
+                overblik og nem adgang til at administrere
+                din hjemmeside.
+            </p>
         </header>
 
         <!-- OVERBLIK -->
@@ -164,27 +150,25 @@
                         <path d="M13 5h6v6M19 5l-9 9" />
                         <path d="M19 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5" />
                     </svg>
-
                     Se hjemmeside
                 </NuxtLink>
             </div>
 
             <div class="stats">
 
-                <!-- SIDER: TERRACOTTA -->
+                <!-- SIDER -->
                 <article class="stat topic-pages">
                     <div class="stat-top">
-                        <span class="stat-icon">
+                        <span class="stat-icon"
+                              aria-hidden="true">
                             <svg viewBox="0 0 24 24"
                                  fill="none"
                                  stroke="currentColor"
-                                 stroke-width="1.8"
-                                 aria-hidden="true">
+                                 stroke-width="1.8">
                                 <path d="M6 3h8l5 5v13H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" />
                                 <path d="M14 3v6h5" />
                             </svg>
                         </span>
-
                         <h3>Sider</h3>
                     </div>
 
@@ -197,7 +181,6 @@
                                     )
                                 }}
                             </strong>
-
                             <span>Publiceret</span>
                         </div>
 
@@ -212,50 +195,49 @@
                                     )
                                 }}
                             </strong>
-
                             <span>Kladder</span>
                         </div>
                     </div>
 
                     <NuxtLink to="/admin/pages"
                               class="stat-link">
-                        Administrer sider
-                        <span aria-hidden="true">→</span>
+                        Administrer sider →
                     </NuxtLink>
                 </article>
 
-                <!-- SEO: BLÅ -->
+                <!-- SEO -->
                 <article class="stat topic-seo">
                     <div class="stat-top">
-                        <span class="stat-icon">
+                        <span class="stat-icon"
+                              aria-hidden="true">
                             <svg viewBox="0 0 24 24"
                                  fill="none"
                                  stroke="currentColor"
-                                 stroke-width="1.8"
-                                 aria-hidden="true">
+                                 stroke-width="1.8">
                                 <circle cx="11"
                                         cy="11"
                                         r="7" />
                                 <path d="m16 16 5 5" />
                             </svg>
                         </span>
-
                         <h3>SEO på sider</h3>
                     </div>
 
                     <div class="metric-line">
                         <strong>
                             {{
-                                numberOrDash(seoStats?.filled)
+                                numberOrDash(
+                                    seoStats?.filled
+                                )
                             }}/{{
-                                numberOrDash(seoStats?.total)
+                                numberOrDash(
+                                    seoStats?.total
+                                )
                             }}
                         </strong>
-
                         <span>felter udfyldt</span>
                     </div>
 
-                    <!-- Bruger SEO-temaets blå farve -->
                     <div class="progress"
                          role="progressbar"
                          aria-label="Udfyldte SEO-felter"
@@ -283,22 +265,21 @@
                         </template>
                     </p>
 
-                    <NuxtLink to="/admin/pages"
+                    <NuxtLink to="/admin/pages?seo=missing"
                               class="stat-link">
-                        Gå til sidernes SEO
-                        <span aria-hidden="true">→</span>
+                        Gå til sidernes SEO →
                     </NuxtLink>
                 </article>
 
-                <!-- BILLEDER: LILLA -->
+                <!-- BILLEDER -->
                 <article class="stat topic-media">
                     <div class="stat-top">
-                        <span class="stat-icon">
+                        <span class="stat-icon"
+                              aria-hidden="true">
                             <svg viewBox="0 0 24 24"
                                  fill="none"
                                  stroke="currentColor"
-                                 stroke-width="1.8"
-                                 aria-hidden="true">
+                                 stroke-width="1.8">
                                 <rect x="3"
                                       y="3"
                                       width="18"
@@ -310,11 +291,9 @@
                                 <path d="m3 17 5-5 4 4 3-3 6 6" />
                             </svg>
                         </span>
-
                         <h3>Billedoplysninger</h3>
                     </div>
 
-                    <!-- ALT-TEKSTER -->
                     <div class="image-metric">
                         <div class="image-metric-heading">
                             <span>ALT-tekster</span>
@@ -345,7 +324,6 @@
                         </div>
                     </div>
 
-                    <!-- BESKRIVELSER -->
                     <div class="image-metric">
                         <div class="image-metric-heading">
                             <span>Beskrivelser</span>
@@ -378,40 +356,38 @@
 
                     <NuxtLink to="/admin/images"
                               class="stat-link">
-                        Åbn mediebibliotek
-                        <span aria-hidden="true">→</span>
+                        Åbn mediebibliotek →
                     </NuxtLink>
                 </article>
             </div>
 
-            <div v-if="error"
-                 class="error-message"
-                 role="alert">
+            <p v-if="error"
+               class="error-message"
+               role="alert">
                 Oversigtstallene kunne ikke hentes.
 
                 <button type="button"
                         @click="refresh()">
                     Prøv igen
                 </button>
-            </div>
+            </p>
         </section>
 
-        <!-- FIRE HOVEDKORT -->
+        <!-- HOVEDOMRÅDER -->
         <div class="card-grid">
             <article v-for="card in cards"
                      :key="card.id"
                      class="feature-card"
                      :class="`topic-${card.id}`">
                 <div class="card-main">
-                    <!-- Samme emnefarve som ovenfor -->
-                    <div class="card-icon">
+                    <span class="card-icon"
+                          aria-hidden="true">
                         <svg viewBox="0 0 24 24"
                              fill="none"
                              stroke="currentColor"
                              stroke-width="1.8"
                              stroke-linecap="round"
-                             stroke-linejoin="round"
-                             aria-hidden="true">
+                             stroke-linejoin="round">
                             <!-- SIDER -->
                             <template v-if="card.id === 'pages'">
                                 <path d="M6 3h8l5 5v13H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" />
@@ -440,7 +416,7 @@
                             </template>
 
                             <!-- SEO -->
-                            <template v-else>
+                            <template v-else-if="card.id === 'seo'">
                                 <rect x="3"
                                       y="13"
                                       width="4"
@@ -457,8 +433,14 @@
                                       height="18"
                                       rx="1" />
                             </template>
+
+                            <!-- SIKKERHED -->
+                            <template v-else>
+                                <path d="M12 2 4 5v6c0 5 3.5 9 8 11 4.5-2 8-6 8-11V5l-8-3Z" />
+                                <path d="m9 12 2 2 4-4" />
+                            </template>
                         </svg>
-                    </div>
+                    </span>
 
                     <div class="card-copy">
                         <h2>{{ card.title }}</h2>
@@ -467,7 +449,6 @@
                 </div>
 
                 <div class="card-actions">
-                    <!-- Primær handling -->
                     <NuxtLink :to="card.main.to"
                               class="action action--primary">
                         {{ card.main.label }}
@@ -481,7 +462,6 @@
                         </svg>
                     </NuxtLink>
 
-                    <!-- Sekundær handling -->
                     <NuxtLink v-if="card.secondary"
                               :to="card.secondary.to"
                               class="action action--secondary">
@@ -499,538 +479,489 @@
 </template>
 
 <style scoped>
-        /* ========================================
-       DASHBOARD
-    ======================================== */
-
-        .dashboard {
-            max-width: 1440px;
-            margin: 0 auto;
-            padding: 18px 0 44px;
-            color: var(--huset-text, #191919);
-        }
-
-        /* ========================================
-       GENNEMGÅENDE EMNEFARVER
-       Brug samme klasse til statistik og kort.
-    ======================================== */
-
-        /* Sider = terracotta */
-        .topic-pages {
-            --topic-color: #884d39;
-            --topic-soft: #fbeeea;
-        }
-
-        /* Mediebibliotek = lilla */
-        .topic-media {
-            --topic-color: #765bad;
-            --topic-soft: #f1ecf9;
-        }
-
-        /* Indstillinger = grøn */
-        .topic-settings {
-            --topic-color: #37714d;
-            --topic-soft: #eef6ec;
-        }
-
-        /* SEO = blå */
-        .topic-seo {
-            --topic-color: #3475a5;
-            --topic-soft: #edf4fb;
-        }
-
-        /* ========================================
-       VELKOMST
-    ======================================== */
-
-        .dashboard-intro {
-            position: relative;
-            display: flex;
-            align-items: center;
-            min-height: 132px;
-            margin-bottom: 20px;
-            overflow: hidden;
-        }
-
-            .dashboard-intro > div {
-                position: relative;
-                z-index: 1;
-            }
-
-            .dashboard-intro h1 {
-                margin: 0 0 10px;
-                font-size: clamp(32px, 3.4vw, 46px);
-                line-height: 1.15;
-                letter-spacing: -.04em;
-                font-weight: 850;
-            }
-
-            .dashboard-intro p {
-                max-width: 820px;
-                margin: 0;
-                font-size: 15px;
-                color: var(--huset-muted, #72706a);
-            }
-
-        .leaf {
-            position: absolute;
-            top: -12px;
-            right: 12px;
-            width: 185px;
-            height: 145px;
-            opacity: .8;
-            pointer-events: none;
-        }
-
-        /* ========================================
-       OVERBLIK
-    ======================================== */
-
-        .overview {
-            padding: clamp(16px, 2vw, 24px);
-            margin-bottom: 28px;
-            background: rgba(255, 255, 255, .8);
-            border: 1px solid #e8dfd8;
-            border-radius: 22px;
-            box-shadow: 0 4px 16px rgba(49, 37, 28, .04);
-        }
-
-        .overview-heading {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            flex-wrap: wrap;
-            gap: 16px;
-            margin-bottom: 18px;
-        }
-
-            .overview-heading h2 {
-                margin: 0;
-                font-size: clamp(18px, 1.8vw, 22px);
-                font-weight: 800;
-            }
-
-        .visit-link {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 9px;
-            min-height: 44px;
-            padding: 9px 16px;
-            border: 1px solid #d5c7be;
-            border-radius: 12px;
-            background: #fff;
-            color: #242321;
-            font-size: 13px;
-            font-weight: 700;
-            text-decoration: none;
-        }
-
-            .visit-link svg {
-                width: 19px;
-                height: 19px;
-            }
-
-            .visit-link:hover {
-                background: #faf6f2;
-            }
-
-        /* ========================================
-       STATISTIKKORT
-    ======================================== */
-
-        .stats {
-            display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 16px;
-        }
-
-        .stat {
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-            min-width: 0;
-            min-height: 212px;
-            padding: 18px;
-            border: 1px solid #e9e1d9;
-            border-radius: 17px;
-            background: #fff;
-        }
-
-        .stat-top {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-
-            .stat-top h3 {
-                margin: 0;
-                font-size: 16px;
-                font-weight: 800;
-            }
-
-        /* Samme farver bruges til alle emneikoner */
-        .stat-icon,
-        .card-icon {
-            display: grid;
-            place-items: center;
-            flex-shrink: 0;
-            color: var(--topic-color);
-            background: var(--topic-soft);
-        }
-
-        .stat-icon {
-            width: 47px;
-            height: 47px;
-            border-radius: 13px;
-        }
-
-            .stat-icon svg {
-                width: 26px;
-                height: 26px;
-            }
-
-        /* SIDER */
-
-        .page-counts {
-            display: flex;
-            align-items: center;
-            gap: 22px;
-            margin: 1px 0 4px;
-        }
-
-            .page-counts > div {
-                display: flex;
-                flex-direction: column;
-                gap: 3px;
-            }
-
-            .page-counts strong,
-            .metric-line strong {
-                font-size: 28px;
-                line-height: 1.1;
-                font-weight: 850;
-            }
-
-            .page-counts span:not(.counts-divider),
-            .metric-line span {
-                font-size: 12px;
-                color: #625e5a;
-            }
-
-        .counts-divider {
-            height: 40px;
-            width: 1px;
-            background: #ece5df;
-        }
-
-        /* SEO */
-
-        .metric-line {
-            display: flex;
-            align-items: baseline;
-            gap: 9px;
-            flex-wrap: wrap;
-        }
-
-        .progress {
-            width: 100%;
-            height: 8px;
-            overflow: hidden;
-            border-radius: 50px;
-            background: #eeeae6;
-        }
-
-        /*
-     * Fremgangsbjælken får automatisk
-     * samme farve som sit område:
-     * SEO = blå, billeder = lilla.
-     */
-        .progress-fill {
-            display: block;
-            height: 100%;
-            border-radius: inherit;
-            background: var(--topic-color);
-            transition: width .2s ease;
-        }
-
-        .stat-note {
-            margin: -5px 0 0;
-            color: #756d66;
-            font-size: 11px;
-            line-height: 1.4;
-        }
-
-        .stat-link {
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-            align-self: flex-start;
-            margin-top: auto;
-            color: var(--topic-color);
-            font-size: 12px;
-            font-weight: 750;
-            text-decoration: none;
-        }
-
-            .stat-link:hover {
-                text-decoration: underline;
-            }
-
-        /* BILLEDOPLYSNINGER */
-
-        .image-metric {
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-        }
-
-        .image-metric-heading {
-            display: flex;
-            justify-content: space-between;
-            gap: 10px;
-            font-size: 12px;
-        }
-
-            .image-metric-heading strong {
-                font-size: 12px;
-                font-weight: 800;
-                white-space: nowrap;
-            }
-
-        /* FEJLBESKED */
-
-        .error-message {
-            margin: 12px 0 0;
-            color: #9b3d35;
-            font-size: 13px;
-        }
-
-            .error-message button {
-                margin-left: 8px;
-                border: 0;
-                background: transparent;
-                color: inherit;
-                font: inherit;
-                font-weight: 800;
-                text-decoration: underline;
-                cursor: pointer;
-            }
-
-        /* ========================================
-       FIRE HOVEDKORT
-    ======================================== */
-
-        .card-grid {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 22px;
-        }
-
-        .feature-card {
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            gap: 28px;
-            min-height: 248px;
-            padding: 29px;
-            border: 1px solid #e8dfd8;
-            border-radius: 22px;
-            background: #fff;
-            box-shadow: 0 5px 16px rgba(49, 37, 28, .055);
-        }
-
-        .card-main {
-            display: flex;
-            align-items: flex-start;
-            gap: 21px;
-        }
-
-        .card-icon {
-            width: 70px;
-            height: 70px;
-            border-radius: 17px;
-        }
-
-            .card-icon svg {
-                width: 35px;
-                height: 35px;
-            }
-
-        .card-copy {
-            min-width: 0;
-        }
-
-            .card-copy h2 {
-                margin: 2px 0 9px;
-                font-size: clamp(19px, 2vw, 25px);
-                line-height: 1.24;
-                font-weight: 800;
-            }
-
-            .card-copy p {
-                margin: 0;
-                color: #68635f;
-                font-size: 14px;
-                line-height: 1.6;
-            }
-
-        /* ========================================
-       KNAPPER
-    ======================================== */
-
-        .card-actions {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            gap: 12px;
-        }
-
-        .action {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 10px;
-            min-height: 47px;
-            padding: 11px 17px;
-            border-radius: 12px;
-            font-size: 13px;
-            line-height: 1.35;
-            font-weight: 750;
-            text-align: center;
-            text-decoration: none;
-        }
-
-            .action svg {
-                width: 17px;
-                height: 17px;
-                flex-shrink: 0;
-            }
-
-        /* Alle primære knapper er mørke */
-        .action--primary {
-            color: #fff;
-            background: #302c29;
-            border: 1px solid #302c29;
-        }
-
-            .action--primary:hover {
-                color: #fff;
-                background: #494039;
-            }
-
-        /* Alle sekundære knapper er lyse */
-        .action--secondary {
-            color: #292522;
-            background: #fff;
-            border: 1px solid #d5c7be;
-        }
-
-            .action--secondary:hover {
-                color: #292522;
-                background: #faf6f2;
-            }
-
-        .dashboard :is(a, button):focus-visible {
-            outline: 2px solid #302c29;
-            outline-offset: 3px;
-        }
-
-        /* ========================================
-       RESPONSIVT DESIGN
-    ======================================== */
-
-        @media (max-width: 1000px) {
-            .stats {
-                grid-template-columns: 1fr;
-            }
-
-            .stat {
-                min-height: 0;
-            }
-        }
-
-        @media (max-width: 850px) {
-            .card-grid {
-                grid-template-columns: 1fr;
-            }
-
-            .feature-card {
-                min-height: 210px;
-            }
-        }
-
-        @media (max-width: 600px) {
-            .dashboard {
-                padding: 0 0 28px;
-            }
-
-            .dashboard-intro {
-                min-height: 115px;
-            }
-
-            .leaf {
-                width: 125px;
-                opacity: .35;
-            }
-
-            .overview {
-                padding: 15px;
-                margin-bottom: 18px;
-            }
-
-            .overview-heading {
-                align-items: flex-start;
-            }
-
-            .stat {
-                padding: 15px;
-            }
-
-            .card-grid {
-                gap: 15px;
-            }
-
-            .feature-card {
-                padding: 19px;
-                gap: 23px;
-            }
-
-            .card-main {
-                gap: 14px;
-            }
-
-            .card-icon {
-                width: 55px;
-                height: 55px;
-            }
-
-                .card-icon svg {
-                    width: 27px;
-                    height: 27px;
-                }
-
-            .card-copy h2 {
-                font-size: 19px;
-            }
-
-            .card-copy p {
-                font-size: 13px;
-            }
-
-            .card-actions {
-                flex-direction: column;
-                align-items: stretch;
-            }
-
-            .action {
-                width: 100%;
-            }
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-            .progress-fill {
-                transition: none;
-            }
-        }
+       .dashboard {
+           max-width: 1440px;
+           margin: 0 auto;
+           padding: 18px 0 44px;
+           color: #191919;
+       }
+
+       /* FARVER – en unik farve til hvert område */
+       .topic-pages {
+           --topic-color: #884d39;
+           --topic-soft: #fbeeea;
+       }
+
+       .topic-media {
+           --topic-color: #765bad;
+           --topic-soft: #f1ecf9;
+       }
+
+       .topic-settings {
+           --topic-color: #37714d;
+           --topic-soft: #eef6ec;
+       }
+
+       .topic-seo {
+           --topic-color: #3475a5;
+           --topic-soft: #edf4fb;
+       }
+
+       /* NY: Sikkerhed får sin egen rosa/bordeaux farve */
+       .topic-security {
+           --topic-color: #983f68;
+           --topic-soft: #f9eaf1;
+       }
+
+       /* VELKOMST */
+       .dashboard-intro {
+           margin-bottom: 26px;
+       }
+
+           .dashboard-intro h1 {
+               margin: 0 0 9px;
+               font-size: clamp(30px, 3.4vw, 44px);
+               font-weight: 850;
+               line-height: 1.15;
+               letter-spacing: -.04em;
+           }
+
+           .dashboard-intro p {
+               margin: 0;
+               color: #72706a;
+               font-size: 15px;
+               line-height: 1.55;
+           }
+
+       /* OVERBLIK */
+       .overview {
+           padding: clamp(16px, 2vw, 24px);
+           margin-bottom: 28px;
+           background: rgba(255, 255, 255, .8);
+           border: 1px solid #e8dfd8;
+           border-radius: 22px;
+           box-shadow: 0 4px 16px rgba(49, 37, 28, .04);
+       }
+
+       .overview-heading {
+           display: flex;
+           align-items: center;
+           justify-content: space-between;
+           flex-wrap: wrap;
+           gap: 16px;
+           margin-bottom: 18px;
+       }
+
+           .overview-heading h2 {
+               margin: 0;
+               font-size: clamp(18px, 1.8vw, 22px);
+               font-weight: 800;
+           }
+
+       .visit-link {
+           display: inline-flex;
+           align-items: center;
+           justify-content: center;
+           gap: 9px;
+           min-height: 44px;
+           padding: 9px 16px;
+           border: 1px solid #d5c7be;
+           border-radius: 12px;
+           background: #fff;
+           color: #242321;
+           font-size: 13px;
+           font-weight: 700;
+           text-decoration: none;
+       }
+
+           .visit-link svg {
+               width: 19px;
+               height: 19px;
+           }
+
+           .visit-link:hover {
+               background: #faf6f2;
+           }
+
+       /* STATISTIK */
+       .stats {
+           display: grid;
+           grid-template-columns: repeat( 3, minmax(0, 1fr) );
+           gap: 16px;
+       }
+
+       .stat {
+           display: flex;
+           flex-direction: column;
+           gap: 12px;
+           min-width: 0;
+           min-height: 212px;
+           padding: 18px;
+           border: 1px solid #e9e1d9;
+           border-radius: 17px;
+           background: #fff;
+       }
+
+       .stat-top {
+           display: flex;
+           align-items: center;
+           gap: 12px;
+       }
+
+           .stat-top h3 {
+               margin: 0;
+               font-size: 16px;
+               font-weight: 800;
+           }
+
+       .stat-icon,
+       .card-icon {
+           display: grid;
+           place-items: center;
+           flex-shrink: 0;
+           color: var(--topic-color);
+           background: var(--topic-soft);
+       }
+
+       .stat-icon {
+           width: 47px;
+           height: 47px;
+           border-radius: 13px;
+       }
+
+           .stat-icon svg {
+               width: 26px;
+               height: 26px;
+           }
+
+       .page-counts {
+           display: flex;
+           align-items: center;
+           gap: 22px;
+           margin: 1px 0 4px;
+       }
+
+           .page-counts > div {
+               display: flex;
+               flex-direction: column;
+               gap: 3px;
+           }
+
+           .page-counts strong,
+           .metric-line strong {
+               font-size: 28px;
+               line-height: 1.1;
+               font-weight: 850;
+           }
+
+           .page-counts span:not(.counts-divider),
+           .metric-line span {
+               color: #625e5a;
+               font-size: 12px;
+           }
+
+       .counts-divider {
+           width: 1px;
+           height: 40px;
+           background: #ece5df;
+       }
+
+       .metric-line {
+           display: flex;
+           align-items: baseline;
+           gap: 9px;
+           flex-wrap: wrap;
+       }
+
+       .progress {
+           width: 100%;
+           height: 8px;
+           overflow: hidden;
+           border-radius: 50px;
+           background: #eeeae6;
+       }
+
+       .progress-fill {
+           display: block;
+           height: 100%;
+           border-radius: inherit;
+           background: var(--topic-color);
+           transition: width .2s ease;
+       }
+
+       .stat-note {
+           margin: -5px 0 0;
+           color: #756d66;
+           font-size: 11px;
+           line-height: 1.4;
+       }
+
+       .stat-link {
+           display: inline-flex;
+           align-items: center;
+           gap: 5px;
+           align-self: flex-start;
+           margin-top: auto;
+           color: var(--topic-color);
+           font-size: 12px;
+           font-weight: 750;
+           text-decoration: none;
+       }
+
+           .stat-link:hover {
+               text-decoration: underline;
+           }
+
+       .image-metric {
+           display: flex;
+           flex-direction: column;
+           gap: 6px;
+       }
+
+       .image-metric-heading {
+           display: flex;
+           justify-content: space-between;
+           gap: 10px;
+           font-size: 12px;
+       }
+
+           .image-metric-heading strong {
+               font-size: 12px;
+               white-space: nowrap;
+           }
+
+       .error-message {
+           margin: 12px 0 0;
+           color: #9b3d35;
+           font-size: 13px;
+       }
+
+           .error-message button {
+               border: 0;
+               background: transparent;
+               color: inherit;
+               font: inherit;
+               font-weight: 800;
+               text-decoration: underline;
+               cursor: pointer;
+           }
+
+       /* HOVEDKORT */
+       .card-grid {
+           display: grid;
+           grid-template-columns: repeat( 2, minmax(0, 1fr) );
+           gap: 22px;
+       }
+
+       .feature-card {
+           display: flex;
+           flex-direction: column;
+           justify-content: space-between;
+           gap: 28px;
+           min-width: 0;
+           min-height: 248px;
+           padding: 29px;
+           border: 1px solid #e8dfd8;
+           border-radius: 22px;
+           background: #fff;
+           box-shadow: 0 5px 16px rgba(49, 37, 28, .055);
+       }
+
+       /*
+    * SIKKERHED
+    *
+    * Ingen særskilt størrelse.
+    * Det femte kort optager venstre kolonne,
+    * og højre kolonne forbliver tom.
+    */
+
+       .card-main {
+           display: flex;
+           align-items: flex-start;
+           gap: 21px;
+       }
+
+       .card-icon {
+           width: 70px;
+           height: 70px;
+           border-radius: 17px;
+       }
+
+           .card-icon svg {
+               width: 35px;
+               height: 35px;
+           }
+
+       .card-copy {
+           min-width: 0;
+       }
+
+           .card-copy h2 {
+               margin: 2px 0 9px;
+               font-size: clamp(19px, 2vw, 25px);
+               line-height: 1.24;
+               font-weight: 800;
+           }
+
+           .card-copy p {
+               margin: 0;
+               color: #68635f;
+               font-size: 14px;
+               line-height: 1.6;
+           }
+
+       .card-actions {
+           display: flex;
+           flex-wrap: wrap;
+           align-items: center;
+           gap: 12px;
+       }
+
+       /* KNAPPER */
+       .action {
+           display: inline-flex;
+           align-items: center;
+           justify-content: center;
+           gap: 10px;
+           min-height: 47px;
+           padding: 11px 17px;
+           border-radius: 12px;
+           font-size: 13px;
+           line-height: 1.35;
+           font-weight: 750;
+           text-align: center;
+           text-decoration: none;
+       }
+
+           .action svg {
+               width: 17px;
+               height: 17px;
+               flex-shrink: 0;
+           }
+
+       .action--primary {
+           color: #fff;
+           background: #302c29;
+           border: 1px solid #302c29;
+       }
+
+           .action--primary:hover {
+               color: #fff;
+               background: #494039;
+           }
+
+       .action--secondary {
+           color: #292522;
+           background: #fff;
+           border: 1px solid #d5c7be;
+       }
+
+           .action--secondary:hover {
+               color: #292522;
+               background: #faf6f2;
+           }
+
+       .dashboard :is(a, button):focus-visible {
+           outline: 2px solid #302c29;
+           outline-offset: 3px;
+       }
+
+       /* TABLET */
+       @media (max-width: 1000px) {
+           .stats {
+               grid-template-columns: 1fr;
+           }
+
+           .stat {
+               min-height: 0;
+           }
+       }
+
+       @media (max-width: 850px) {
+           .card-grid {
+               grid-template-columns: 1fr;
+           }
+
+           .feature-card {
+               min-height: 210px;
+           }
+       }
+
+       /* MOBIL */
+       @media (max-width: 600px) {
+           .dashboard {
+               padding: 8px 0 28px;
+           }
+
+           .dashboard-intro {
+               margin-bottom: 20px;
+           }
+
+               .dashboard-intro h1 {
+                   font-size: 30px;
+               }
+
+               .dashboard-intro p {
+                   font-size: 13px;
+               }
+
+           .overview {
+               padding: 15px;
+               margin-bottom: 18px;
+           }
+
+           .stats {
+               gap: 10px;
+           }
+
+           .stat {
+               padding: 15px;
+           }
+
+           .card-grid {
+               gap: 15px;
+           }
+
+           .feature-card {
+               padding: 19px;
+               gap: 23px;
+           }
+
+           .card-main {
+               gap: 14px;
+           }
+
+           .card-icon {
+               width: 55px;
+               height: 55px;
+           }
+
+               .card-icon svg {
+                   width: 27px;
+                   height: 27px;
+               }
+
+           .card-copy h2 {
+               font-size: 19px;
+           }
+
+           .card-copy p {
+               font-size: 13px;
+           }
+
+           .card-actions {
+               flex-direction: column;
+               align-items: stretch;
+           }
+
+           .action {
+               width: 100%;
+           }
+       }
+
+       @media (prefers-reduced-motion: reduce) {
+           .progress-fill {
+               transition: none;
+           }
+       }
 </style>
