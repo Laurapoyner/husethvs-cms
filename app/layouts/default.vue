@@ -5,13 +5,13 @@
     import SiteNavigation from '~/components/shared/SiteNavigation.vue'
     import { store } from '~/data/store.js'
 
-    // Navigation fra CMS'et
+    // Navigation fra CMS'et.
     const { data: navigation } = await useFetch(
         '/api/navigation',
         { default: () => [] }
     )
 
-    // Globale hjemmesideindstillinger og virksomhedsdata
+    // Globale hjemmesideindstillinger og virksomhedsdata.
     const { data: siteSettings } = await useFetch(
         '/api/site-settings',
         {
@@ -41,7 +41,7 @@
         }
     )
 
-    // Forsiden er altid i navigationen
+    // Forsiden vises altid i navigationen.
     const menuItems = computed(() => [
         { label: 'Forside', path: '/' },
         ...(navigation.value ?? []).filter(
@@ -57,7 +57,7 @@
         classic: 'Georgia, Times New Roman, serif'
     }
 
-    // Fælles placering for både logo og navigation
+    // Samme placering bruges af logo og navigation.
     const alignment = {
         left: 'flex-start',
         center: 'center',
@@ -76,8 +76,7 @@
         spacious: 48
     }
 
-    // FIX: Logoet får både en bredde- og højdegrænse.
-    // Den tidligere faste max-height på 52px fjernes.
+    // Logoets størrelser.
     const logoSizes = {
         small: {
             width: 140,
@@ -107,13 +106,15 @@
         siteSettings.value?.footerStyle ?? {}
     )
 
-    // Globale CSS-variabler
+    // Globale CSS-variabler styres fra CMS'et.
     const siteStyles = computed(() => {
         const colors = siteSettings.value?.colors ?? {}
         const header = headerDesign.value
         const footer = footerDesign.value
 
-        const iconSize = iconSizes[footer.iconSize] ?? 40
+        const iconSize =
+            iconSizes[footer.iconSize] ?? 40
+
         const logoSize =
             logoSizes[header.logoSize] ?? logoSizes.normal
 
@@ -140,7 +141,6 @@
                 colors.background ||
                 '#FFFFFF',
 
-            // FIX: Samme placering bruges af logo og menu.
             '--header-align':
                 alignment[header.alignment] ?? 'center',
 
@@ -167,12 +167,15 @@
             '--footer-spacing':
                 `${footerSpacing[footer.spacing] ?? 32}px`,
 
-            '--footer-icon-size': `${iconSize}px`,
-            '--footer-icon-glyph': `${iconSize / 2}px`
+            '--footer-icon-size':
+                `${iconSize}px`,
+
+            '--footer-icon-glyph':
+                `${iconSize / 2}px`
         }
     })
 
-    // Indstillinger for footerens indhold
+    // Indstillinger for footerens indhold.
     const footer = computed(() => ({
         showAddress: true,
         showPhone: false,
@@ -186,10 +189,12 @@
     )
 
     const phoneHref = computed(() =>
-        `tel:${String(contact.value.phone ?? '').replace(/[^+\d]/g, '')}`
+        `tel:${String(
+            contact.value.phone ?? ''
+        ).replace(/[^+\d]/g, '')}`
     )
 
-    // Genbrug simple-icons til sociale medier
+    // Sociale medier bruger Simple Icons.
     const iconNames = {
         facebook: 'siFacebook',
         instagram: 'siInstagram',
@@ -204,28 +209,34 @@
     }
 
     const socialProfiles = computed(() =>
-        (siteSettings.value?.socialProfiles ?? []).map(profile => {
-            const name = String(
-                profile.platform || profile.label || ''
-            ).toLowerCase().trim()
+        (siteSettings.value?.socialProfiles ?? []).map(
+            profile => {
+                const name = String(
+                    profile.platform ||
+                    profile.label ||
+                    ''
+                ).toLowerCase().trim()
 
-            const iconName = iconNames[name]
-            const icon = iconName
-                ? simpleIcons[iconName] ?? null
-                : null
+                const iconName = iconNames[name]
 
-            return {
-                ...profile,
-                icon
+                const icon = iconName
+                    ? simpleIcons[iconName] ?? null
+                    : null
+
+                return {
+                    ...profile,
+                    icon
+                }
             }
-        })
+        )
     )
 
-    // Dynamisk favicon
+    // Dynamisk favicon.
     useHead(() => ({
         link: [
             {
                 rel: 'icon',
+
                 href:
                     siteSettings.value?.faviconUrl ||
                     '/favicon.ico',
@@ -239,8 +250,8 @@
 </script>
 
 <template>
-    <div class="site-layout" :style="siteStyles">
-
+    <div class="site-layout"
+         :style="siteStyles">
         <!-- HEADER -->
         <header class="site-header">
             <div class="header-inner">
@@ -255,7 +266,10 @@
                          class="site-logo" />
 
                     <span v-else>
-                        {{ siteSettings?.siteName || 'HUSET' }}
+                        {{
+                            siteSettings?.siteName ||
+                            'HUSET'
+                        }}
                     </span>
                 </NuxtLink>
 
@@ -273,7 +287,10 @@
         <footer class="site-footer">
             <p>
                 © {{ new Date().getFullYear() }}
-                {{ siteSettings?.siteName || store.name }}
+                {{
+                    siteSettings?.siteName ||
+                    store.name
+                }}
             </p>
 
             <!-- Adresse -->
@@ -285,14 +302,20 @@
             </p>
 
             <!-- Telefonnummer -->
-            <p v-if="footer.showPhone && contact.phone">
+            <p v-if="
+                    footer.showPhone &&
+                    contact.phone
+                ">
                 <a :href="phoneHref">
                     {{ contact.phone }}
                 </a>
             </p>
 
             <!-- E-mail -->
-            <p v-if="footer.showEmail && contact.email">
+            <p v-if="
+                    footer.showEmail &&
+                    contact.email
+                ">
                 <a :href="`mailto:${contact.email}`">
                     {{ contact.email }}
                 </a>
@@ -332,10 +355,22 @@
 </template>
 
 <style scoped>
-       :global(html) {
-           scrollbar-gutter: stable;
-       }
+       /*
+    * SCROLLBAR
+    *
+    * Den tidligere regel:
+    *
+    * :global(html) {
+    *     scrollbar-gutter: stable;
+    * }
+    *
+    * er fjernet.
+    *
+    * Browseren bestemmer nu selv,
+    * om en scrollbar er nødvendig.
+    */
 
+       /* HJEMMESIDENS LAYOUT */
        .site-layout {
            display: flex;
            flex-direction: column;
@@ -356,7 +391,6 @@
        .header-inner {
            display: flex;
            flex-direction: column;
-           /* FIX: Placeringen gælder for alle headerens elementer */
            align-items: var(--header-align);
            justify-content: center;
            gap: 12px;
@@ -368,12 +402,8 @@
            box-sizing: border-box;
        }
 
-           /*
-    * FIX: SiteNavigation har sin egen centrering.
-    * Vi bruger nu samme globale indstilling til menuen.
-    * På den måde flytter logo og menu sig sammen.
-    */
-           .header-inner :deep(.site-navigation .nav-list) {
+           /* Logo og navigation bruger samme alignment. */
+           .header-inner :deep( .site-navigation .nav-list ) {
                justify-content: var(--header-align);
            }
 
@@ -390,10 +420,7 @@
            line-height: 1.1;
        }
 
-       /*
-    * FIX: Logoets størrelse afhænger af valget i CMS'et.
-    * Billedets proportioner bevares.
-    */
+       /* Logoets størrelse styres i CMS'et. */
        .site-logo {
            display: block;
            width: auto;
@@ -402,6 +429,7 @@
            object-fit: contain;
        }
 
+       /* INDHOLD */
        .site-main {
            flex: 1;
            width: 100%;
@@ -424,7 +452,7 @@
                text-underline-offset: 3px;
            }
 
-       /* Sociale ikoner */
+       /* SOCIALE MEDIER */
        .footer-socials {
            display: flex;
            justify-content: var(--footer-justify);
@@ -471,12 +499,12 @@
                font-size: 13px;
            }
 
-       /* Fælles knaptypografi */
-       .site-layout :deep(button:not(.unskinned)) {
+       /* Knapper arver hjemmesidens skrifttype. */
+       .site-layout :deep( button:not(.unskinned) ) {
            font-family: inherit;
        }
 
-       /* RESPONSIVT DESIGN */
+       /* MOBIL */
        @media (max-width: 600px) {
            .header-inner {
                padding-left: 16px;
@@ -494,6 +522,7 @@
            }
        }
 
+       /* Tilgængelighed */
        @media (prefers-reduced-motion: reduce) {
            .footer-socials a {
                transition: none;
