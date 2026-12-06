@@ -3,6 +3,8 @@
     // Eksisterende design og farver
     import '~/assets/css/tokens.css'
     import '~/assets/css/admin-theme.css'
+    import '~/assets/css/admin-mobile.css'
+
 
     // Eksisterende administratorsession
     const { loggedIn, clear } = useUserSession()
