@@ -48,6 +48,16 @@
             console.error('Logout mislykkedes:', error)
         }
     }
+
+    // Anvender hjemmesidens favicon i browserfanen.
+    useHead(() => ({
+        link: [
+            {
+                rel: 'icon',
+                href: siteSettings.value?.faviconUrl || '/favicon.ico'
+            }
+        ]
+    }))
 </script>
 
 <template>
