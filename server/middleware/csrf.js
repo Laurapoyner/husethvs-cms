@@ -13,7 +13,7 @@ export default defineEventHandler((event) => {
     const method =
         event.node?.req?.method ?? event.req?.method
 
-    // Kontroller kun anmodninger, der kan ændre data
+    // Kontroller kun anmodninger, der kan Ã¦ndre data
     if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
         return
     }
@@ -29,7 +29,7 @@ export default defineEventHandler((event) => {
     if (fetchSite) {
         throw createError({
             statusCode: 403,
-            statusMessage: 'CSRF: Adgang nægtet'
+            statusMessage: 'CSRF: Adgang nÃ¦gtet'
         })
     }
 
@@ -42,6 +42,6 @@ export default defineEventHandler((event) => {
 
     throw createError({
         statusCode: 403,
-        statusMessage: 'CSRF: Adgang nægtet'
+        statusMessage: 'CSRF: Adgang nÃ¦gtet'
     })
 })

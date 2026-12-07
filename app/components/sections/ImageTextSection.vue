@@ -1,28 +1,47 @@
-
 <script setup>
     import PositionedImage from '~/components/shared/PositionedImage.vue'
 
     defineProps({
-        title: { type: String, default: '' },
-        text: { type: String, default: '' },
+        title: {
+            type: String,
+            default: ''
+        },
+        text: {
+            type: String,
+            default: ''
+        },
         headingLevel: {
             type: String,
             default: 'h2',
-            validator: value => ['h1', 'h2', 'h3'].includes(value)
+            validator: value =>
+                ['h1', 'h2', 'h3'].includes(value)
         },
-        image: { type: String, default: '' },
-        imageAlt: { type: String, default: '' },
+        image: {
+            type: String,
+            default: ''
+        },
+        imageAlt: {
+            type: String,
+            default: ''
+        },
         imagePosition: {
             type: String,
             default: 'left',
-            validator: value => ['left', 'right'].includes(value)
+            validator: value =>
+                ['left', 'right'].includes(value)
         },
         imageSettings: {
             type: Object,
             default: () => ({})
         },
-        editable: { type: Boolean, default: false },
-        device: { type: String, default: 'auto' }
+        editable: {
+            type: Boolean,
+            default: false
+        },
+        device: {
+            type: String,
+            default: 'auto'
+        }
     })
 
     const emit = defineEmits([
@@ -38,7 +57,9 @@
             'image-text--mobile': device === 'mobile',
             'image-text--desktop': device === 'desktop'
         }">
+
         <div class="image-container">
+
             <PositionedImage v-if="image"
                              :src="image"
                              :alt="imageAlt"
@@ -49,17 +70,26 @@
                     emit('update:imageSettings', $event)
                 "
                              @select="emit('select')" />
+
         </div>
 
         <div class="text-container">
+
             <component :is="headingLevel"
                        v-if="title"
                        class="section-heading">
+
                 {{ title }}
+
             </component>
 
             <p>{{ text }}</p>
+
+            <!-- CTA-KNAP -->
+            <slot name="cta" />
+
         </div>
+
     </section>
 </template>
 

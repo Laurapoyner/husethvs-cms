@@ -1,9 +1,10 @@
 ﻿
 <script setup>
-import SectionRenderer from '~/components/sections/SectionRenderer.vue'
-
     import { ref, computed } from 'vue'
     import Draggable from 'vuedraggable'
+
+    import SectionRenderer from '~/components/sections/SectionRenderer.vue'
+    import { siteFontOptions as fonts } from '#shared/siteFonts.js'
 
     const props = defineProps({
         sections: {
@@ -24,6 +25,23 @@ import SectionRenderer from '~/components/sections/SectionRenderer.vue'
 
     const device = ref('desktop')
 
+    // Hjemmesidens globale typografi.
+    const { data: siteSettings } = await useFetch(
+        '/api/site-settings'
+    )
+
+    const previewFont = computed(() =>
+        fonts[siteSettings.value?.typography?.fontFamily]
+        ?? fonts.system
+    )
+
+    // Anvender hjemmesidens skrifttype i forhåndsvisningen.
+    const previewStyles = computed(() => ({
+        '--site-font': previewFont.value,
+        fontFamily: previewFont.value
+    }))
+
+    // Billedets standardplacering.
     const defaultPosition = () => ({
         x: 50,
         y: 50,
@@ -75,7 +93,7 @@ import SectionRenderer from '~/components/sections/SectionRenderer.vue'
         emit('update:sections', newSections)
     }
 
-    // Opdaterer billedets placering i modullisten
+    // Opdaterer billedets placering i modullisten.
     function updateImageSettings(id, settings) {
         emit(
             'update:sections',
@@ -89,9 +107,13 @@ import SectionRenderer from '~/components/sections/SectionRenderer.vue'
 
     function updatePosition(changes) {
         const section = selectedImageSection.value
+
         if (!section) return
 
-        if (device.value === 'mobile' && !mobileIsCustom.value) {
+        if (
+            device.value === 'mobile' &&
+            !mobileIsCustom.value
+        ) {
             return
         }
 
@@ -109,6 +131,7 @@ import SectionRenderer from '~/components/sections/SectionRenderer.vue'
             desktop: device.value === 'desktop'
                 ? updated
                 : desktop,
+
             mobile: device.value === 'mobile'
                 ? updated
                 : section.imageSettings?.mobile ?? null
@@ -117,6 +140,7 @@ import SectionRenderer from '~/components/sections/SectionRenderer.vue'
 
     function enableMobile() {
         const section = selectedImageSection.value
+
         if (!section) return
 
         updateImageSettings(section.id, {
@@ -130,6 +154,7 @@ import SectionRenderer from '~/components/sections/SectionRenderer.vue'
 
     function inheritDesktop() {
         const section = selectedImageSection.value
+
         if (!section) return
 
         updateImageSettings(section.id, {
@@ -149,55 +174,75 @@ import SectionRenderer from '~/components/sections/SectionRenderer.vue'
 <template>
     <div class="preview-editor">
 
-        <!-- VISNING: COMPUTER / MOBIL -->
+        <!-- COMPUTER OG MOBIL -->
         <div class="preview-toolbar">
+
             <div class="device-buttons"
                  role="group"
                  aria-label="Vælg forhåndsvisning">
+
                 <button type="button"
                         :class="{ active: device === 'desktop' }"
                         :aria-pressed="device === 'desktop'"
                         @click="device = 'desktop'">
+
                     Computer
+
                 </button>
 
                 <button type="button"
                         :class="{ active: device === 'mobile' }"
                         :aria-pressed="device === 'mobile'"
                         @click="device = 'mobile'">
+
                     Mobil
+
                 </button>
+
             </div>
 
             <span class="toolbar-hint">
+
                 Klik på et modul for at redigere det
+
             </span>
+
         </div>
 
         <!-- BILLEDREDIGERING -->
         <div v-if="selectedImageSection"
              class="image-toolbar">
+
             <div class="toolbar-top">
+
                 <strong>Billedplacering</strong>
 
                 <button v-if="device === 'mobile' && !mobileIsCustom"
                         type="button"
                         class="small-button"
                         @click="enableMobile">
+
                     Tilpas til mobil
+
                 </button>
 
                 <button v-else-if="device === 'mobile'"
                         type="button"
                         class="small-button"
                         @click="inheritDesktop">
+
                     Brug computerens placering
+
                 </button>
+
             </div>
 
             <div class="zoom-row">
+
                 <label for="preview-image-zoom">
+
                     Zoom: {{ currentSettings.zoom }}%
+
                 </label>
 
                 <input id="preview-image-zoom"
@@ -221,25 +266,36 @@ import SectionRenderer from '~/components/sections/SectionRenderer.vue'
                         device === 'mobile' && !mobileIsCustom
                     "
                         @click="resetPosition">
+
                     Nulstil
+
                 </button>
+
             </div>
 
             <p v-if="device === 'mobile' && !mobileIsCustom"
                class="toolbar-help">
+
                 Mobil arver computerens beskæring.
                 Klik på Tilpas til mobil for at ændre den.
+
             </p>
 
             <p v-else class="toolbar-help">
+
                 Træk i billedet for at flytte det.
                 Zoom ind, hvis der ikke er plads.
+
             </p>
+
         </div>
 
-        <!-- LIVE PREVIEW -->
-        <div class="preview-stage">
+        <!-- FORHÅNDSVISNING -->
+        <div class="preview-stage"
+             :style="previewStyles">
+
             <ClientOnly>
+
                 <Draggable :model-value="sections"
                            item-key="id"
                            tag="div"
@@ -255,27 +311,30 @@ import SectionRenderer from '~/components/sections/SectionRenderer.vue'
                            :touch-start-threshold="5"
                            @update:model-value="updateSections"
                            @change="emit('reorder')">
+
                     <template #item="{ element: section, index }">
+
                         <div class="preview-section"
                              :class="{
                                 'preview-section--selected':
                                     selectedId === section.id
                             }">
+
+                            <!-- FLYT MODUL -->
                             <button type="button"
                                     class="drag-handle"
-                                    :aria-label="
-                                    `Træk modul ${index + 1}`
-                                "
+                                    :aria-label="`Træk modul ${index + 1}`"
                                     title="Træk for at flytte modulet"
                                     @click.stop>
+
                                 <span aria-hidden="true">⠿</span>
+
                             </button>
 
+                            <!-- MODULINDHOLD -->
                             <div class="preview-content"
                                  tabindex="0"
-                                 :aria-label="
-                                    `Vælg modul ${index + 1}`
-                                "
+                                 :aria-label="`Vælg modul ${index + 1}`"
                                  @click="emit('select', section.id)"
                                  @keydown.enter.prevent="
                                     emit('select', section.id)
@@ -283,6 +342,7 @@ import SectionRenderer from '~/components/sections/SectionRenderer.vue'
                                  @keydown.space.prevent="
                                     emit('select', section.id)
                                 ">
+
                                 <SectionRenderer :sections="[section]"
                                                  :editable="true"
                                                  :device="device"
@@ -292,16 +352,25 @@ import SectionRenderer from '~/components/sections/SectionRenderer.vue'
                                                  @update:image-settings="
                                         updateImageSettings
                                     " />
+
                             </div>
+
                         </div>
+
                     </template>
+
                 </Draggable>
 
                 <template #fallback>
+
                     <SectionRenderer :sections="sections" />
+
                 </template>
+
             </ClientOnly>
+
         </div>
+
     </div>
 </template>
 
@@ -310,7 +379,8 @@ import SectionRenderer from '~/components/sections/SectionRenderer.vue'
         width: 100%;
     }
 
-    /* ØVERSTE VÆRKTØJSLINJE */
+    /* Værktøjslinje */
+
     .preview-toolbar {
         display: flex;
         justify-content: space-between;
@@ -322,7 +392,8 @@ import SectionRenderer from '~/components/sections/SectionRenderer.vue'
         background: var(--huset-bg, #f6f4ef);
     }
 
-    /* NYT DESIGN: COMPUTER / MOBIL */
+    /* Computer og mobil */
+
     .device-buttons {
         display: flex;
         align-items: center;
@@ -347,14 +418,12 @@ import SectionRenderer from '~/components/sections/SectionRenderer.vue'
             transition: background-color .15s ease, color .15s ease;
         }
 
-            /* Aktiv knap: mørk baggrund og hvid tekst */
             .device-buttons button.active {
                 background: var(--huset-dark, #242321) !important;
                 color: #ffffff !important;
                 font-weight: 800;
             }
 
-            /* Inaktiv knap */
             .device-buttons button:not(.active):hover {
                 background: #ffffff;
                 color: #191919 !important;
@@ -365,7 +434,8 @@ import SectionRenderer from '~/components/sections/SectionRenderer.vue'
         color: var(--huset-text-soft, #72706a);
     }
 
-    /* BILLEDINDSTILLINGER */
+    /* Billedindstillinger */
+
     .image-toolbar {
         display: flex;
         flex-direction: column;
@@ -404,7 +474,8 @@ import SectionRenderer from '~/components/sections/SectionRenderer.vue'
         accent-color: var(--huset-dark, #242321);
     }
 
-    /* SMÅ KNAPPER */
+    /* Knapper */
+
     .small-button {
         padding: 7px 12px;
         border: 1px solid var(--huset-border, #dedbd3);
@@ -432,11 +503,13 @@ import SectionRenderer from '~/components/sections/SectionRenderer.vue'
         color: var(--huset-text-soft, #72706a);
     }
 
-    /* PREVIEW */
+    /* Forhåndsvisning */
+
     .preview-stage {
         padding: 12px;
         background: var(--huset-surface-soft, #eeece6);
         overflow-x: auto;
+        font-family: var(--site-font, Arial, sans-serif);
     }
 
     .page-preview {
@@ -445,6 +518,7 @@ import SectionRenderer from '~/components/sections/SectionRenderer.vue'
         margin: 0 auto;
         background: white;
         box-shadow: 0 2px 12px rgba(0, 0, 0, .06);
+        font-family: inherit;
     }
 
     .page-preview--mobile {
@@ -470,9 +544,20 @@ import SectionRenderer from '~/components/sections/SectionRenderer.vue'
 
     .preview-content {
         outline: none;
+        font-family: inherit;
     }
 
-    /* FLYT HELE MODULER */
+        /* Knapper i hjemmesidens indholdsmoduler */
+
+        .preview-content :deep(button),
+        .preview-content :deep(input),
+        .preview-content :deep(select),
+        .preview-content :deep(textarea) {
+            font-family: inherit;
+        }
+
+    /* Flyt moduler */
+
     .drag-handle {
         position: absolute;
         z-index: 20;
@@ -488,6 +573,7 @@ import SectionRenderer from '~/components/sections/SectionRenderer.vue'
         color: white;
         border: 1px solid white;
         border-radius: 10px;
+        font-family: Inter, Arial, sans-serif;
         font-size: 24px;
         cursor: grab;
         touch-action: none;
@@ -498,7 +584,8 @@ import SectionRenderer from '~/components/sections/SectionRenderer.vue'
             cursor: grabbing;
         }
 
-        /* FOKUS */
+        /* Tilgængelighed */
+
         .device-buttons button:focus-visible,
         .small-button:focus-visible,
         .drag-handle:focus-visible {
@@ -514,6 +601,8 @@ import SectionRenderer from '~/components/sections/SectionRenderer.vue'
     .drag-chosen {
         cursor: grabbing;
     }
+
+    /* Mobil */
 
     @media (max-width: 600px) {
         .preview-stage {

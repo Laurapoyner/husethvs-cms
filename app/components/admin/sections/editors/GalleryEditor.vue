@@ -1,9 +1,8 @@
-
 <script setup>
-import AdminMultiImagePicker from '~/components/admin/media/MultiImagePicker.vue'
-
     import { computed } from 'vue'
     import draggable from 'vuedraggable'
+
+    import AdminMultiImagePicker from '~/components/admin/media/MultiImagePicker.vue'
 
     const props = defineProps({
         section: {
@@ -25,7 +24,10 @@ import AdminMultiImagePicker from '~/components/admin/media/MultiImagePicker.vue
     )
 
     const layoutOptions = [
-        { value: 'grid', label: 'Billedgitter' },
+        {
+            value: 'grid',
+            label: 'Billedgitter'
+        },
         {
             value: 'masonry',
             label: 'Forskellige billedhøjder'
@@ -38,7 +40,7 @@ import AdminMultiImagePicker from '~/components/admin/media/MultiImagePicker.vue
         { value: 4, label: '4 kolonner' }
     ]
 
-    // Tilføjer flere billeder i én handling
+    // Tilføjer flere billeder i én handling.
     function addImages(newImages) {
         if (!Array.isArray(props.section.images)) {
             props.section.images = []
@@ -54,14 +56,14 @@ import AdminMultiImagePicker from '~/components/admin/media/MultiImagePicker.vue
         )
     }
 
-    // Fjerner kun billedet fra dette modul
+    // Fjerner kun billedet fra dette modul.
     function removeImage(id) {
         props.section.images = images.value.filter(
             image => image.id !== id
         )
     }
 
-    // Alternativ til drag-and-drop
+    // Alternativ til drag-and-drop.
     function moveImage(index, direction) {
         const target = index + direction
 
@@ -78,88 +80,112 @@ import AdminMultiImagePicker from '~/components/admin/media/MultiImagePicker.vue
 
 <template>
     <div class="gallery-editor">
+
+        <!-- GALLERIINDSTILLINGER -->
         <div class="gallery-settings">
-            <label class="field">
-                Galleri-layout
 
-                <select v-model="section.galleryLayout"
-                        class="field-select">
-                    <option v-for="option in layoutOptions"
-                            :key="option.value"
-                            :value="option.value">
-                        {{ option.label }}
-                    </option>
-                </select>
-            </label>
+            <MoleculesFormField :id="`gallery-layout-${section.id}`"
+                                label="Galleri-layout"
+                                v-slot="{ id }">
 
-            <label class="field">
-                Antal kolonner på computer
+                <AtomsBaseSelect :id="id"
+                                 v-model="section.galleryLayout"
+                                 :options="layoutOptions" />
 
-                <select v-model.number="section.galleryColumns"
-                        class="field-select">
-                    <option v-for="option in columnOptions"
-                            :key="option.value"
-                            :value="option.value">
-                        {{ option.label }}
-                    </option>
-                </select>
-            </label>
+            </MoleculesFormField>
+
+            <MoleculesFormField :id="`gallery-columns-${section.id}`"
+                                label="Antal kolonner på computer"
+                                v-slot="{ id }">
+
+                <AtomsBaseSelect :id="id"
+                                 :model-value="section.galleryColumns"
+                                 :options="columnOptions"
+                                 @update:model-value="
+                        section.galleryColumns = Number($event)
+                    " />
+
+            </MoleculesFormField>
+
         </div>
 
+        <!-- BILLEDOVERSIGT -->
         <div class="gallery-heading">
+
             <strong>Billeder i galleriet</strong>
-            <span>{{ images.length }} / {{ maxImages }}</span>
+
+            <span>
+                {{ images.length }} / {{ maxImages }}
+            </span>
+
         </div>
 
-        <p v-if="images.length === 0" class="empty-message">
+        <p v-if="images.length === 0"
+           class="empty-message">
+
             Galleriet er tomt. Tilføj billeder nedenfor.
+
         </p>
 
+        <!-- SORTERING AF BILLEDER -->
         <draggable v-if="images.length > 0"
                    v-model="section.images"
                    item-key="id"
                    handle=".drag-handle"
                    class="gallery-list"
                    ghost-class="gallery-ghost">
+
             <template #item="{ element, index }">
+
                 <div class="gallery-item">
+
+                    <!-- TRÆKHÅNDTAG -->
                     <button type="button"
                             class="drag-handle"
-                            :aria-label="
-                            `Træk billede ${index + 1}`
-                        "
+                            :aria-label="`Træk billede ${index + 1}`"
                             title="Træk for at ændre rækkefølge">
+
                         <svg viewBox="0 0 24 24"
                              aria-hidden="true"
                              fill="currentColor">
+
                             <circle cx="8" cy="5" r="1.5" />
                             <circle cx="16" cy="5" r="1.5" />
+
                             <circle cx="8" cy="12" r="1.5" />
                             <circle cx="16" cy="12" r="1.5" />
+
                             <circle cx="8" cy="19" r="1.5" />
                             <circle cx="16" cy="19" r="1.5" />
+
                         </svg>
+
                     </button>
 
+                    <!-- BILLEDE -->
                     <img :src="element.url"
                          :alt="element.alt || ''"
                          class="gallery-thumbnail" />
 
                     <div class="gallery-item-content">
+
                         <span class="image-number">
                             Billede {{ index + 1 }}
                         </span>
 
-                        <input v-model="element.alt"
-                               type="text"
-                               class="alt-input"
-                               :aria-label="
+                        <!-- ALT-TEKST -->
+                        <AtomsBaseInput v-model="element.alt"
+                                        type="text"
+                                        class="alt-input"
+                                        :aria-label="
                                 `Alternativ tekst til billede ${index + 1}`
                             "
-                               placeholder="Beskriv billedet"
-                               maxlength="200" />
+                                        placeholder="Beskriv billedet"
+                                        maxlength="200" />
 
+                        <!-- FLYT BILLEDE -->
                         <div class="image-move-actions">
+
                             <AtomsBaseIconButton icon="up"
                                                  :disabled="index === 0"
                                                  :label="
@@ -175,20 +201,34 @@ import AdminMultiImagePicker from '~/components/admin/media/MultiImagePicker.vue
                                     `Flyt billede ${index + 1} ned`
                                 "
                                                  @click="moveImage(index, 1)" />
+
                         </div>
+
                     </div>
 
+                    <!-- FJERN BILLEDE -->
                     <AtomsBaseIconButton icon="trash"
                                          variant="danger"
-                                         :label="
-                            `Fjern billede ${index + 1}`
-                        "
+                                         :label="`Fjern billede ${index + 1}`"
                                          @click="removeImage(element.id)" />
+
                 </div>
+
             </template>
+
         </draggable>
 
+        <p v-if="images.length > 1"
+           class="help-text">
+
+            Træk i billedernes håndtag for at ændre
+            rækkefølgen, eller brug pilene.
+
+        </p>
+
+        <!-- TILFØJ BILLEDER -->
         <div class="add-image-section">
+
             <strong>Tilføj billeder</strong>
 
             <AdminMultiImagePicker v-if="remainingImages > 0"
@@ -196,15 +236,14 @@ import AdminMultiImagePicker from '~/components/admin/media/MultiImagePicker.vue
                                    @add="addImages" />
 
             <p v-else class="limit-message">
+
                 Galleriet indeholder det maksimale antal
                 billeder. Fjern et billede for at tilføje flere.
+
             </p>
+
         </div>
 
-        <p class="help-text">
-            Træk billederne for at ændre rækkefølgen.
-            Husk at gemme siden efter ændringer.
-        </p>
     </div>
 </template>
 
@@ -216,31 +255,14 @@ import AdminMultiImagePicker from '~/components/admin/media/MultiImagePicker.vue
         min-width: 0;
     }
 
+    /* Galleriindstillinger */
+
     .gallery-settings {
         display: grid;
         gap: 12px;
     }
 
-    .field {
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-        font-size: 13px;
-    }
-
-    .field-select,
-    .alt-input {
-        width: 100%;
-        min-width: 0;
-        box-sizing: border-box;
-        padding: 7px 9px;
-        background: #fff;
-        border: 1px solid var(--ui-border, #ddd);
-        border-radius: 6px;
-        font: inherit;
-        font-size: 12px;
-        color: inherit;
-    }
+    /* Billedoversigt */
 
     .gallery-heading {
         display: flex;
@@ -273,11 +295,13 @@ import AdminMultiImagePicker from '~/components/admin/media/MultiImagePicker.vue
         align-items: center;
         gap: 7px;
         min-width: 0;
-        padding: 7px;
-        background: white;
+        padding: 8px;
+        background: var(--ui-surface, #fff);
         border: 1px solid var(--ui-border, #ddd);
-        border-radius: 8px;
+        border-radius: var(--ui-radius-md, 8px);
     }
+
+    /* Trækhåndtag */
 
     .drag-handle {
         display: flex;
@@ -289,7 +313,7 @@ import AdminMultiImagePicker from '~/components/admin/media/MultiImagePicker.vue
         padding: 0;
         border: 0;
         background: transparent;
-        color: #777;
+        color: var(--ui-muted, #777);
         cursor: grab;
         touch-action: none;
     }
@@ -298,10 +322,17 @@ import AdminMultiImagePicker from '~/components/admin/media/MultiImagePicker.vue
             cursor: grabbing;
         }
 
+        .drag-handle:focus-visible {
+            outline: 2px solid var(--ui-focus, #2563eb);
+            outline-offset: 2px;
+        }
+
         .drag-handle svg {
             width: 16px;
             height: 22px;
         }
+
+    /* Billedoplysninger */
 
     .gallery-thumbnail {
         flex: none;
@@ -325,21 +356,24 @@ import AdminMultiImagePicker from '~/components/admin/media/MultiImagePicker.vue
         font-weight: 600;
     }
 
+    .alt-input {
+        padding: 7px 9px;
+        font-size: 12px;
+    }
+
+    /* Flytning af billeder */
+
     .image-move-actions {
         display: flex;
         gap: 4px;
     }
 
-        .image-move-actions :deep(.base-icon-button) {
-            width: 27px;
-            height: 27px;
-            padding: 5px;
-        }
-
     .gallery-ghost {
         opacity: .35;
         background: #eaf1ff;
     }
+
+    /* Tilføj billeder */
 
     .add-image-section {
         display: flex;

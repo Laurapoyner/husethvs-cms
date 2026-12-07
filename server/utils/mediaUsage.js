@@ -11,8 +11,8 @@ function sameImage(value, url) {
         )
 }
 
-// Fælles funktion til både visning og sletning.
-// Den finder også SEO-delingsbilleder, logo og favicon.
+// FÃ¦lles funktion til bÃ¥de visning og sletning.
+// Den finder ogsÃ¥ SEO-delingsbilleder, logo og favicon.
 export async function getMediaUsage(db, imageUrls) {
     const usage = new Map(
         imageUrls.map(url => [url, []])
@@ -155,8 +155,8 @@ export async function getMediaUsage(db, imageUrls) {
             scan(section)
         }
 
-        // Et billede kan også bruges til deling
-        // på sociale medier, selv uden et modul.
+        // Et billede kan ogsÃ¥ bruges til deling
+        // pÃ¥ sociale medier, selv uden et modul.
         record(page.seo?.ogImage, {
             ...common,
             type: 'Delingsbillede (SEO)',
@@ -164,7 +164,7 @@ export async function getMediaUsage(db, imageUrls) {
         })
     }
 
-    // Logo og favicon vises også offentligt.
+    // Logo og favicon vises ogsÃ¥ offentligt.
     if (settings) {
         for (const [field, type] of [
             ['logoUrl', 'Logo'],

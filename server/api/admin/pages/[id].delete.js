@@ -4,12 +4,12 @@ import { getDatabase } from '../../../utils/mongodb.js'
 import { requireAdmin } from '../../../utils/requireAdmin.js'
 
 export default defineEventHandler(async (event) => {
-    // Kun administratorer må slette sider.
+    // Kun administratorer mÃ¥ slette sider.
     await requireAdmin(event)
 
     const id = getRouterParam(event, 'id')
 
-    // Kontrollér sidens MongoDB-ID.
+    // KontrollÃ©r sidens MongoDB-ID.
     if (!id || !/^[a-f0-9]{24}$/i.test(id)) {
         throw createError({
             statusCode: 400,
@@ -22,7 +22,7 @@ export default defineEventHandler(async (event) => {
 
     const pageId = new ObjectId(id)
 
-    // Find siden, før den slettes.
+    // Find siden, fÃ¸r den slettes.
     const page = await pages.findOne({
         _id: pageId
     })

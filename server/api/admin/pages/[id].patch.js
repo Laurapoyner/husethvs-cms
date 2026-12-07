@@ -1,7 +1,11 @@
-
 import { ObjectId } from 'mongodb'
 import { getDatabase } from '../../../utils/mongodb.js'
 import { requireAdmin } from '../../../utils/requireAdmin.js'
+
+import {
+    CTA_SECTION_TYPES,
+    isValidCta
+} from '#shared/sectionCta.js'
 
 const allowedSectionTypes = [
     'hero',
@@ -12,7 +16,10 @@ const allowedSectionTypes = [
     'gallery'
 ]
 
-const allowedGalleryLayouts = ['grid', 'masonry']
+const allowedGalleryLayouts = [
+    'grid',
+    'masonry'
+]
 
 const days = [
     'Mandag',
@@ -30,7 +37,7 @@ const defaultImagePosition = () => ({
     zoom: 100
 })
 
-// Validerer billedplacering
+// Validerer billedplacering.
 function validImagePosition(position) {
     return (
         !!position &&
@@ -48,7 +55,7 @@ function validImagePosition(position) {
     )
 }
 
-// Validerer desktop- og mobilindstillinger
+// Validerer desktop- og mobilindstillinger.
 function validImageSettings(settings) {
     if (settings == null) return true
 
@@ -70,9 +77,15 @@ function validImageSettings(settings) {
     )
 }
 
-// Validerer åbningstider
+// Validerer åbningstider.
 function validHours(hours) {
-    const time = /^([01]\d|2[0-3]):[0-5]\d$/
+    const time = /^([01]\d|2[0-5]):[0-5]\d$/
+
+    // Timer skal ligge mellem 00 og 23.
+    const validTime = value =>
+        typeof value === 'string' &&
+        time.test(value) &&
+        Number(value.slice(0, 2)) <= 23
 
     return (
         Array.isArray(hours) &&
@@ -82,10 +95,8 @@ function validHours(hours) {
             typeof day === 'object' &&
             day.name === days[i] &&
             typeof day.closed === 'boolean' &&
-            typeof day.open === 'string' &&
-            typeof day.close === 'string' &&
-            time.test(day.open) &&
-            time.test(day.close) &&
+            validTime(day.open) &&
+            validTime(day.close) &&
             (
                 day.closed ||
                 day.open < day.close
@@ -94,7 +105,7 @@ function validHours(hours) {
     )
 }
 
-// Validerer kontaktoplysninger
+// Validerer kontaktoplysninger.
 function validContact(contact) {
     const limits = {
         storeName: 200,
@@ -117,7 +128,7 @@ function validContact(contact) {
     )
 }
 
-// Validerer billedgalleriet
+// Validerer billedgalleriet.
 function validImages(images) {
     return (
         Array.isArray(images) &&
@@ -140,7 +151,7 @@ function validImages(images) {
     )
 }
 
-// Validerer design
+// Validerer design.
 function validDesign(design) {
     if (design == null) return true
 
@@ -168,7 +179,7 @@ function validDesign(design) {
     )
 }
 
-// Validerer alle modultyper
+// Validerer alle modultyper.
 function validSection(section) {
     if (
         !section ||
@@ -201,18 +212,30 @@ function validSection(section) {
         return false
     }
 
-    // NYT: Tillad kun en boolean som kildevalg.
-    // Ældre moduler uden feltet er stadig gyldige.
+    // Knapper må kun gemmes på understøttede moduler.
+    if (
+        section.cta != null &&
+        (
+            !CTA_SECTION_TYPES.includes(section.type) ||
+            !isValidCta(section.cta)
+        )
+    ) {
+        return false
+    }
+
+    // Validerer valg af virksomhedsoplysninger.
     const validSource =
         section.useBusinessDefaults == null ||
         typeof section.useBusinessDefaults === 'boolean'
 
     if (section.type === 'openingHours') {
-        return validSource && validHours(section.hours)
+        return validSource &&
+            validHours(section.hours)
     }
 
     if (section.type === 'contact') {
-        return validSource && validContact(section.contact)
+        return validSource &&
+            validContact(section.contact)
     }
 
     if (section.type === 'gallery') {
@@ -230,7 +253,7 @@ function validSection(section) {
     return true
 }
 
-// Klargør moduldata til MongoDB
+// Klargør moduldata til MongoDB.
 function prepareSection(section) {
     const data = {
         id: section.id,
@@ -239,24 +262,39 @@ function prepareSection(section) {
         text: section.text
     }
 
-    // Bevar modulernes designindstillinger
+    // Gemmer knappens indstillinger.
+    if (CTA_SECTION_TYPES.includes(section.type)) {
+        data.cta = section.cta == null
+            ? null
+            : {
+                text: section.cta.text.trim(),
+                linkType: section.cta.linkType,
+                target: section.cta.target.trim(),
+                variant: section.cta.variant
+            }
+    }
+
+    // Gemmer designindstillinger.
     if (section.design != null) {
         data.design = {
             backgroundColor:
                 section.design.backgroundColor ?? null,
+
             textColor:
                 section.design.textColor ?? null,
+
             radius:
                 section.design.radius ?? null
         }
     }
 
-    // Hero og Billede og tekst
+    // Hero og Billede og tekst.
     if (
         section.type === 'hero' ||
         section.type === 'imageText'
     ) {
         data.image = section.image ?? ''
+
         data.imagePosition =
             section.imagePosition ?? 'left'
 
@@ -266,18 +304,18 @@ function prepareSection(section) {
                     ...defaultImagePosition(),
                     ...(section.imageSettings.desktop ?? {})
                 },
-                mobile: section.imageSettings.mobile ?? null
+
+                mobile:
+                    section.imageSettings.mobile ?? null
             }
         }
     }
 
-    // Åbningstider
+    // Åbningstider.
     if (section.type === 'openingHours') {
-        // NYT: Gem om modulet bruger standardåbningstider
         data.useBusinessDefaults =
             section.useBusinessDefaults === true
 
-        // Bevar de individuelle åbningstider
         data.hours = section.hours.map(
             ({ name, open, close, closed }) => ({
                 name,
@@ -288,9 +326,8 @@ function prepareSection(section) {
         )
     }
 
-    // Kontakt
+    // Kontakt.
     if (section.type === 'contact') {
-        // NYT: Gem om modulet bruger standardkontakt
         data.useBusinessDefaults =
             section.useBusinessDefaults === true
 
@@ -303,7 +340,6 @@ function prepareSection(section) {
             email
         } = section.contact
 
-        // Bevar også egne kontaktoplysninger
         data.contact = {
             storeName,
             address,
@@ -314,7 +350,7 @@ function prepareSection(section) {
         }
     }
 
-    // Galleri
+    // Galleri.
     if (section.type === 'gallery') {
         data.images = section.images.map(
             ({ id, url, alt }) => ({
@@ -324,15 +360,19 @@ function prepareSection(section) {
             })
         )
 
-        data.galleryLayout = section.galleryLayout
-        data.galleryColumns = section.galleryColumns
+        data.galleryLayout =
+            section.galleryLayout
+
+        data.galleryColumns =
+            section.galleryColumns
     }
 
     return data
 }
 
 export default defineEventHandler(async event => {
-    // Kun administratorer må gemme
+
+    // Kun administratorer må gemme.
     await requireAdmin(event)
 
     const id = getRouterParam(event, 'id')
@@ -356,7 +396,7 @@ export default defineEventHandler(async event => {
             ? body.slug.trim()
             : ''
 
-    // Validerer sidens titel og URL
+    // Validerer sidens titel og URL.
     if (
         !title ||
         title.length > 200 ||
@@ -390,7 +430,7 @@ export default defineEventHandler(async event => {
         })
     }
 
-    // Validerer alle moduler
+    // Validerer alle moduler.
     if (
         !sections.every(validSection) ||
         new Set(
@@ -407,10 +447,12 @@ export default defineEventHandler(async event => {
     const pages = db.collection('pages')
     const pageId = new ObjectId(id)
 
-    // Forhindrer to sider i at bruge samme URL
+    // Forhindrer to sider i at bruge samme URL.
     const duplicate = await pages.findOne({
         slug,
-        _id: { $ne: pageId }
+        _id: {
+            $ne: pageId
+        }
     })
 
     if (duplicate) {
@@ -420,9 +462,11 @@ export default defineEventHandler(async event => {
         })
     }
 
-    // Gem siden med moduler og deres datakilde
+    // Gemmer siden og dens indholdsmoduler.
     const result = await pages.updateOne(
-        { _id: pageId },
+        {
+            _id: pageId
+        },
         {
             $set: {
                 title,
@@ -441,5 +485,7 @@ export default defineEventHandler(async event => {
         })
     }
 
-    return { success: true }
+    return {
+        success: true
+    }
 })

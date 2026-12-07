@@ -1,232 +1,268 @@
+<script setup>
+    import { computed, ref } from 'vue'
 
-<script setup>import { computed, ref } from 'vue'
-
-const props = defineProps({
-    image: {
-        type: String,
-        default: ''
-    },
-    modelValue: {
-        type: Object,
-        default: () => ({})
-    }
-})
-
-const emit = defineEmits(['update:modelValue'])
-
-const device = ref('desktop')
-const imageFrame = ref(null)
-const isDragging = ref(false)
-
-let previousX = 0
-let previousY = 0
-
-// Standardplacering for billeder
-function defaultPosition() {
-    return {
-        x: 50,
-        y: 50,
-        zoom: 100
-    }
-}
-
-// Mobil bruger computerens indstillinger som standard
-const desktopPosition = computed(() => ({
-    ...defaultPosition(),
-    ...(props.modelValue?.desktop ?? {})
-}))
-
-const hasMobileSettings = computed(() =>
-    props.modelValue?.mobile != null
-)
-
-const mobilePosition = computed(() =>
-    hasMobileSettings.value
-        ? {
-            ...defaultPosition(),
-            ...props.modelValue.mobile
+    const props = defineProps({
+        image: {
+            type: String,
+            default: ''
+        },
+        modelValue: {
+            type: Object,
+            default: () => ({})
         }
-        : desktopPosition.value
-)
+    })
 
-// Indstillinger for den valgte skærmtype
-const currentPosition = computed(() =>
-    device.value === 'mobile'
-        ? mobilePosition.value
-        : desktopPosition.value
-)
+    const emit = defineEmits(['update:modelValue'])
 
-// Stil til billedets beskæring
-const imageStyle = computed(() => ({
-    objectPosition:
-        `${currentPosition.value.x}% ${currentPosition.value.y}%`,
-    transform: `scale(${currentPosition.value.zoom / 100})`
-}))
+    const device = ref('desktop')
+    const imageFrame = ref(null)
+    const isDragging = ref(false)
 
-function clamp(value, min, max) {
-    return Math.min(max, Math.max(min, value))
-}
+    let previousX = 0
+    let previousY = 0
 
-// Opdaterer kun den valgte skærmtype
-function updatePosition(changes) {
-    const updated = {
-        ...currentPosition.value,
-        ...changes
+    // Standardplacering for billeder.
+    function defaultPosition() {
+        return {
+            x: 50,
+            y: 50,
+            zoom: 100
+        }
     }
 
-    emit('update:modelValue', {
-        ...props.modelValue,
-        desktop: desktopPosition.value,
-        mobile: device.value === 'mobile'
-            ? updated
-            : props.modelValue?.mobile ?? null,
-        ...(device.value === 'desktop'
-            ? { desktop: updated }
-            : {})
-    })
-}
+    // Mobil bruger computerens indstillinger som standard.
+    const desktopPosition = computed(() => ({
+        ...defaultPosition(),
+        ...(props.modelValue?.desktop ?? {})
+    }))
 
-// Aktiver separat beskæring til mobil
-function enableMobileSettings() {
-    emit('update:modelValue', {
-        ...props.modelValue,
-        desktop: desktopPosition.value,
-        mobile: { ...desktopPosition.value }
-    })
-}
+    const hasMobileSettings = computed(() =>
+        props.modelValue?.mobile != null
+    )
 
-// Lad mobil bruge computerens indstillinger igen
-function resetMobileSettings() {
-    emit('update:modelValue', {
-        ...props.modelValue,
-        desktop: desktopPosition.value,
-        mobile: null
-    })
-}
+    const mobilePosition = computed(() =>
+        hasMobileSettings.value
+            ? {
+                ...defaultPosition(),
+                ...props.modelValue.mobile
+            }
+            : desktopPosition.value
+    )
 
-// Nulstil den aktuelle billedplacering
-function resetPosition() {
-    updatePosition(defaultPosition())
-}
+    // Indstillinger for den valgte skærmtype.
+    const currentPosition = computed(() =>
+        device.value === 'mobile'
+            ? mobilePosition.value
+            : desktopPosition.value
+    )
 
-// Start trækning af billede
-function startDrag(event) {
-    if (!props.image || event.button > 0) return
+    // Stil til billedets beskæring.
+    const imageStyle = computed(() => ({
+        objectPosition:
+            `${currentPosition.value.x}% ${currentPosition.value.y}%`,
 
-    isDragging.value = true
+        transform:
+            `scale(${currentPosition.value.zoom / 100})`
+    }))
 
-    previousX = event.clientX
-    previousY = event.clientY
-
-    event.currentTarget.setPointerCapture(event.pointerId)
-}
-
-// Flyt billedet inden for rammen
-function moveDrag(event) {
-    if (!isDragging.value || !imageFrame.value) return
-
-    if (
-        device.value === 'mobile' &&
-        !hasMobileSettings.value
-    ) {
-        return
+    function clamp(value, min, max) {
+        return Math.min(max, Math.max(min, value))
     }
 
-    const rect = imageFrame.value.getBoundingClientRect()
+    // Opdaterer kun den valgte skærmtype.
+    function updatePosition(changes) {
+        const updated = {
+            ...currentPosition.value,
+            ...changes
+        }
 
-    if (!rect.width || !rect.height) return
+        emit('update:modelValue', {
+            ...props.modelValue,
 
-    const deltaX = event.clientX - previousX
-    const deltaY = event.clientY - previousY
+            desktop: desktopPosition.value,
 
-    previousX = event.clientX
-    previousY = event.clientY
+            mobile: device.value === 'mobile'
+                ? updated
+                : props.modelValue?.mobile ?? null,
 
-    // Modsat retning af object-position:
-    // Når musen flyttes mod højre, følger billedet med
-    const x = clamp(
-        currentPosition.value.x -
+            ...(device.value === 'desktop'
+                ? { desktop: updated }
+                : {})
+        })
+    }
+
+    // Aktiver separat beskæring til mobil.
+    function enableMobileSettings() {
+        emit('update:modelValue', {
+            ...props.modelValue,
+            desktop: desktopPosition.value,
+            mobile: { ...desktopPosition.value }
+        })
+    }
+
+    // Lad mobil bruge computerens indstillinger.
+    function resetMobileSettings() {
+        emit('update:modelValue', {
+            ...props.modelValue,
+            desktop: desktopPosition.value,
+            mobile: null
+        })
+    }
+
+    // Nulstil den aktuelle billedplacering.
+    function resetPosition() {
+        updatePosition(defaultPosition())
+    }
+
+    // Start trækning af billede.
+    function startDrag(event) {
+        if (!props.image || event.button > 0) return
+
+        isDragging.value = true
+
+        previousX = event.clientX
+        previousY = event.clientY
+
+        event.currentTarget.setPointerCapture(
+            event.pointerId
+        )
+    }
+
+    // Flyt billedet inden for rammen.
+    function moveDrag(event) {
+        if (!isDragging.value || !imageFrame.value) return
+
+        if (
+            device.value === 'mobile' &&
+            !hasMobileSettings.value
+        ) {
+            return
+        }
+
+        const rect =
+            imageFrame.value.getBoundingClientRect()
+
+        if (!rect.width || !rect.height) return
+
+        const deltaX = event.clientX - previousX
+        const deltaY = event.clientY - previousY
+
+        previousX = event.clientX
+        previousY = event.clientY
+
+        // Billedet følger brugerens bevægelse.
+        const x = clamp(
+            currentPosition.value.x -
             (deltaX / rect.width) * 100,
-        0,
-        100
-    )
+            0,
+            100
+        )
 
-    const y = clamp(
-        currentPosition.value.y -
+        const y = clamp(
+            currentPosition.value.y -
             (deltaY / rect.height) * 100,
-        0,
-        100
-    )
+            0,
+            100
+        )
 
-    updatePosition({
-        x: Math.round(x),
-        y: Math.round(y)
-    })
-}
+        updatePosition({
+            x: Math.round(x),
+            y: Math.round(y)
+        })
+    }
 
-function stopDrag() {
-    isDragging.value = false
-}</script>
+    function stopDrag() {
+        isDragging.value = false
+    }
+</script>
 
 <template>
     <div class="image-position-editor">
 
+        <!-- OVERSKRIFT -->
         <div class="editor-header">
+
             <strong>Billedplacering</strong>
-            <span>Træk billedet for at flytte det</span>
+
+            <span>
+                Træk billedet for at flytte det.
+            </span>
+
         </div>
 
-        <!-- Valg mellem computer og mobil -->
-        <div class="device-selector">
+        <!-- COMPUTER OG MOBIL -->
+        <div class="device-selector"
+             role="group"
+             aria-label="Vælg skærmtype">
+
             <button type="button"
                     :class="{ active: device === 'desktop' }"
                     :aria-pressed="device === 'desktop'"
                     @click="device = 'desktop'">
+
                 Computer
+
             </button>
 
             <button type="button"
                     :class="{ active: device === 'mobile' }"
                     :aria-pressed="device === 'mobile'"
                     @click="device = 'mobile'">
+
                 Mobil
+
             </button>
+
         </div>
 
-        <!-- Indstillinger til mobil -->
-        <div v-if="device === 'mobile'" class="mobile-settings">
+        <!-- MOBILINDSTILLINGER -->
+        <div v-if="device === 'mobile'"
+             class="mobile-settings">
+
             <p v-if="!hasMobileSettings">
+
                 Mobil bruger computerens billedplacering.
+
             </p>
 
-            <button v-if="!hasMobileSettings"
-                    type="button"
-                    class="small-button"
-                    @click="enableMobileSettings">
-                Tilpas til mobil
-            </button>
+            <AtomsBaseButton v-if="!hasMobileSettings"
+                             variant="secondary"
+                             class="small-button"
+                             @click="enableMobileSettings">
 
-            <button v-else
-                    type="button"
-                    class="small-button"
-                    @click="resetMobileSettings">
+                Tilpas til mobil
+
+            </AtomsBaseButton>
+
+            <AtomsBaseButton v-else
+                             variant="secondary"
+                             class="small-button"
+                             @click="resetMobileSettings">
+
                 Brug computerens placering
-            </button>
+
+            </AtomsBaseButton>
+
         </div>
 
-        <!-- Interaktiv billedramme -->
+        <!-- INTERAKTIV BILLEDRAMME -->
         <div class="frame-container">
+
             <div ref="imageFrame"
                  class="image-frame"
                  :class="{
-                    'image-frame--mobile': device === 'mobile',
-                    'image-frame--dragging': isDragging
+                    'image-frame--mobile':
+                        device === 'mobile',
+
+                    'image-frame--dragging':
+                        isDragging
                 }"
                  @pointerdown="startDrag"
                  @pointermove="moveDrag"
                  @pointerup="stopDrag"
                  @pointercancel="stopDrag"
                  @lostpointercapture="stopDrag">
+
                 <img v-if="image"
                      :src="image"
                      :style="imageStyle"
@@ -234,22 +270,35 @@ function stopDrag() {
                      draggable="false" />
 
                 <span v-else class="empty-frame">
+
                     Vælg først et billede
+
                 </span>
+
             </div>
+
         </div>
 
-        <!-- Redigeringsfelter -->
+        <!-- BILLEDPLACERING -->
         <div v-if="image"
              class="position-controls"
              :class="{
                 'position-controls--disabled':
-                    device === 'mobile' && !hasMobileSettings
+                    device === 'mobile' &&
+                    !hasMobileSettings
             }">
+
+            <!-- VANDRET PLACERING -->
             <label class="control">
+
                 <span>
+
                     Vandret placering
-                    <small>{{ currentPosition.x }}%</small>
+
+                    <small>
+                        {{ currentPosition.x }}%
+                    </small>
+
                 </span>
 
                 <input type="range"
@@ -258,19 +307,28 @@ function stopDrag() {
                        step="1"
                        :value="currentPosition.x"
                        :disabled="
-                        device === 'mobile' && !hasMobileSettings
+                        device === 'mobile' &&
+                        !hasMobileSettings
                     "
                        @input="
                         updatePosition({
                             x: Number($event.target.value)
                         })
                     " />
+
             </label>
 
+            <!-- LODRET PLACERING -->
             <label class="control">
+
                 <span>
+
                     Lodret placering
-                    <small>{{ currentPosition.y }}%</small>
+
+                    <small>
+                        {{ currentPosition.y }}%
+                    </small>
+
                 </span>
 
                 <input type="range"
@@ -279,19 +337,28 @@ function stopDrag() {
                        step="1"
                        :value="currentPosition.y"
                        :disabled="
-                        device === 'mobile' && !hasMobileSettings
+                        device === 'mobile' &&
+                        !hasMobileSettings
                     "
                        @input="
                         updatePosition({
                             y: Number($event.target.value)
                         })
                     " />
+
             </label>
 
+            <!-- ZOOM -->
             <label class="control">
+
                 <span>
+
                     Zoom
-                    <small>{{ currentPosition.zoom }}%</small>
+
+                    <small>
+                        {{ currentPosition.zoom }}%
+                    </small>
+
                 </span>
 
                 <input type="range"
@@ -300,24 +367,32 @@ function stopDrag() {
                        step="5"
                        :value="currentPosition.zoom"
                        :disabled="
-                        device === 'mobile' && !hasMobileSettings
+                        device === 'mobile' &&
+                        !hasMobileSettings
                     "
                        @input="
                         updatePosition({
                             zoom: Number($event.target.value)
                         })
                     " />
+
             </label>
 
-            <button type="button"
-                    class="small-button reset-button"
-                    :disabled="
-                    device === 'mobile' && !hasMobileSettings
+            <!-- NULSTIL -->
+            <AtomsBaseButton variant="secondary"
+                             class="small-button reset-button"
+                             :disabled="
+                    device === 'mobile' &&
+                    !hasMobileSettings
                 "
-                    @click="resetPosition">
+                             @click="resetPosition">
+
                 Nulstil placering
-            </button>
+
+            </AtomsBaseButton>
+
         </div>
+
     </div>
 </template>
 
@@ -328,6 +403,8 @@ function stopDrag() {
         gap: 14px;
         min-width: 0;
     }
+
+    /* Overskrift */
 
     .editor-header {
         display: flex;
@@ -342,40 +419,51 @@ function stopDrag() {
         .editor-header span,
         .mobile-settings p {
             margin: 0;
-            color: #666;
+            color: var(--huset-muted, #72706a);
             font-size: 12px;
+            line-height: 1.5;
         }
+
+    /* Computer og mobil */
 
     .device-selector {
         display: grid;
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 4px;
         padding: 4px;
-        border-radius: 8px;
-        background: #f1f3f5;
+        border: 1px solid var(--huset-border, #dedbd3);
+        border-radius: 12px;
+        background: var(--huset-surface-soft, #eeece6);
     }
 
         .device-selector button {
+            min-height: 36px;
             padding: 8px;
             border: 0;
-            border-radius: 6px;
+            border-radius: 9px;
             background: transparent;
+            color: var(--huset-text, #191919);
             font: inherit;
             font-size: 12px;
             cursor: pointer;
         }
 
             .device-selector button.active {
-                background: white;
-                box-shadow: 0 1px 4px rgba(0, 0, 0, .1);
-                font-weight: 600;
+                background: var(--huset-dark, #242321);
+                color: #fff;
+                font-weight: 700;
             }
 
-            .device-selector button:focus-visible,
-            .small-button:focus-visible {
-                outline: 2px solid #2563eb;
+            .device-selector button:not(.active):hover {
+                background: #fff;
+            }
+
+            .device-selector button:focus-visible {
+                outline: 2px solid var(--ui-focus, #2563eb);
                 outline-offset: 2px;
             }
+
+    /* Mobilindstillinger */
 
     .mobile-settings {
         display: flex;
@@ -384,12 +472,14 @@ function stopDrag() {
         gap: 8px;
     }
 
+    /* Billedramme */
+
     .frame-container {
         display: flex;
         justify-content: center;
         padding: 12px;
-        border-radius: 8px;
-        background: #f1f3f5;
+        border-radius: 12px;
+        background: var(--huset-surface-soft, #eeece6);
     }
 
     .image-frame {
@@ -398,8 +488,8 @@ function stopDrag() {
         aspect-ratio: 16 / 9;
         overflow: hidden;
         background: #ddd;
-        border: 1px solid #d0d0d0;
-        border-radius: 6px;
+        border: 1px solid var(--huset-border, #dedbd3);
+        border-radius: 8px;
         cursor: grab;
         touch-action: none;
         user-select: none;
@@ -428,9 +518,11 @@ function stopDrag() {
         display: grid;
         place-items: center;
         height: 100%;
-        color: #666;
+        color: var(--huset-muted, #72706a);
         font-size: 12px;
     }
+
+    /* Redigering af billedplacering */
 
     .position-controls {
         display: flex;
@@ -456,13 +548,13 @@ function stopDrag() {
         }
 
         .control small {
-            color: #666;
+            color: var(--huset-muted, #72706a);
         }
 
         .control input {
             width: 100%;
             margin: 0;
-            accent-color: #303030;
+            accent-color: var(--huset-dark, #242321);
             cursor: pointer;
         }
 
@@ -470,25 +562,13 @@ function stopDrag() {
                 cursor: not-allowed;
             }
 
+    /* Handlinger */
+
     .small-button {
-        padding: 6px 10px;
-        border: 1px solid #dfe2e6;
-        border-radius: 6px;
-        background: #f1f3f5;
-        color: #404650;
-        font: inherit;
+        min-height: 36px;
+        padding: 8px 12px;
         font-size: 12px;
-        cursor: pointer;
     }
-
-        .small-button:hover:not(:disabled) {
-            background: #e4e8ed;
-        }
-
-        .small-button:disabled {
-            opacity: .5;
-            cursor: not-allowed;
-        }
 
     .reset-button {
         align-self: flex-start;

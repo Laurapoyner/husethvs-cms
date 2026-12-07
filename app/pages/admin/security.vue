@@ -11,54 +11,62 @@
 
 <template>
     <section class="security-page">
-        <header class="security-intro">
-            <h1>Sikkerhed</h1>
-            <p>
-                Overblik over adgang til HUSET CMS
-                og administration af adgangskoden.
-            </p>
-        </header>
+
+        <MoleculesAdminPageHeader title="Sikkerhed"
+                                  description="Overblik over adgang til HUSET CMS og administration af adgangskoden."
+                                  back-to="/admin"
+                                  back-label="Gå tilbage" />
 
         <!-- Hurtig navigation -->
         <nav class="quick-links"
              aria-label="Hurtig adgang til sikkerhedsfunktioner">
+
             <a href="#loginhistorik"
-               class="quick-link quick-link--primary">
+               class="quick-link">
+
                 <svg viewBox="0 0 24 24"
                      fill="none"
                      stroke="currentColor"
                      stroke-width="1.8"
                      aria-hidden="true">
+
                     <path d="M4 5h16M4 12h16M4 19h16" />
+
                 </svg>
+
                 Loginhistorik
+
             </a>
 
             <a href="#password"
-               class="quick-link quick-link--secondary">
+               class="quick-link">
+
                 <svg viewBox="0 0 24 24"
                      fill="none"
                      stroke="currentColor"
                      stroke-width="1.8"
                      aria-hidden="true">
+
                     <rect x="5"
                           y="10"
                           width="14"
                           height="11"
                           rx="2" />
+
                     <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+
                 </svg>
+
                 Skift adgangskode
+
             </a>
+
         </nav>
 
-        <!-- Selvstændige komponenter -->
         <LoginHistory />
+
         <PasswordChangeForm />
 
-        <NuxtLink to="/admin" class="back-link">
-            ← Tilbage til Dashboard
-        </NuxtLink>
     </section>
 </template>
 
@@ -71,26 +79,8 @@
         color: #242321;
     }
 
-    .security-intro {
-        margin-bottom: 19px;
-    }
+    /* Hurtig navigation */
 
-        .security-intro h1 {
-            margin: 0 0 9px;
-            font-size: clamp(30px, 3.4vw, 44px);
-            font-weight: 850;
-            letter-spacing: -.04em;
-            line-height: 1.15;
-        }
-
-        .security-intro p {
-            margin: 0;
-            color: #72706a;
-            font-size: 15px;
-            line-height: 1.5;
-        }
-
-    /* Hurtigknapper */
     .quick-links {
         display: flex;
         flex-wrap: wrap;
@@ -107,9 +97,12 @@
         padding: 10px 15px;
         border: 1px solid #d5c7be;
         border-radius: 11px;
+        background: #fff;
+        color: #302c29;
         font-size: 13px;
         font-weight: 750;
         text-decoration: none;
+        transition: background .15s ease;
     }
 
         .quick-link svg {
@@ -117,37 +110,9 @@
             height: 19px;
         }
 
-    .quick-link--primary {
-        color: #fff;
-        background: #302c29;
-        border-color: #302c29;
-    }
-
-        .quick-link--primary:hover {
-            color: #fff;
-            background: #494039;
-        }
-
-    .quick-link--secondary {
-        color: #302c29;
-        background: #fff;
-    }
-
-        .quick-link--secondary:hover {
+        .quick-link:hover {
             background: #faf6f2;
-        }
-
-    .back-link {
-        display: inline-block;
-        margin-top: 22px;
-        color: #302c29;
-        font-size: 13px;
-        font-weight: 750;
-        text-decoration: none;
-    }
-
-        .back-link:hover {
-            text-decoration: underline;
+            color: #302c29;
         }
 
     .security-page a:focus-visible {
@@ -160,17 +125,15 @@
             padding: 8px 0 28px;
         }
 
-        .security-intro h1 {
-            font-size: 30px;
-        }
-
-        .security-intro p {
-            font-size: 13px;
-        }
-
         .quick-link {
             flex: 1;
             min-width: max-content;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .quick-link {
+            transition: none;
         }
     }
 </style>

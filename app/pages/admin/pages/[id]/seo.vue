@@ -7,6 +7,16 @@
     import SeoSectionsEditor from '~/components/admin/seo/SeoSectionsEditor.vue'
     import SeoAnalysis from '~/components/admin/seo/SeoAnalysis.vue'
 
+    import AdminPageHeader from '~/components/molecules/AdminPageHeader.vue'
+    import AdminCard from '~/components/molecules/AdminCard.vue'
+    import FormField from '~/components/molecules/FormField.vue'
+    import AlertMessage from '~/components/molecules/AlertMessage.vue'
+    import AdminFormActions from '~/components/molecules/AdminFormActions.vue'
+
+    import BaseInput from '~/components/atoms/BaseInput.vue'
+    import BaseTextarea from '~/components/atoms/BaseTextarea.vue'
+    import BaseCheckbox from '~/components/atoms/BaseCheckbox.vue'
+
     definePageMeta({
         layout: 'admin',
         middleware: 'admin'
@@ -45,7 +55,7 @@
         })
     }
 
-    // Indlæs eksisterende SEO-data.
+    // Indlæs sidens SEO-data.
     watch(
         page,
         value => {
@@ -156,7 +166,7 @@
                 }
             )
 
-            // Brug de værdier, serveren faktisk har gemt.
+            // Brug de værdier, serveren har gemt.
             Object.assign(
                 seo,
                 defaults,
@@ -169,7 +179,7 @@
 
             savedSnapshot.value = snapshot()
 
-            // Vis tydelig bekræftelse.
+            // Registrér en gennemført gemning.
             hasSaved.value = true
             successMessage.value =
                 'Alle SEO-indstillinger er gemt. Du kan fortsætte med at redigere eller gå tilbage til sider.'
@@ -195,8 +205,7 @@
         }
     }
 
-    // Fjern den gamle succesbesked,
-    // hvis brugeren begynder at redigere igen.
+    // Nulstil gemmestatus ved redigering.
     watch(hasChanges, changed => {
         if (changed) {
             hasSaved.value = false
@@ -216,253 +225,272 @@
 
 <template>
     <section class="seo-page">
-        <!-- HEADER -->
-        <header class="seo-header">
-            <div>
-                <h1>SEO-indstillinger</h1>
-                <p v-if="page">
-                    {{ page.title }}
-                </p>
-            </div>
 
-            <NuxtLink to="/admin/pages"
-                      class="back-link">
-                ← Tilbage til sider
-            </NuxtLink>
-        </header>
+        <!-- OVERSKRIFT -->
+        <AdminPageHeader :title="page?.title
+        ? `SEO – ${page.title}`
+        : 'SEO-indstillinger'"
+                         description="Administrer sidens synlighed på søgemaskiner og sociale medier."
+                         back-to="/admin/pages"
+                         back-label="Gå tilbage" />
 
         <!-- INDLÆSNING -->
         <p v-if="status === 'pending'">
             Henter SEO-oplysninger...
         </p>
 
-        <MoleculesAlertMessage v-else-if="error"
-                               variant="error">
+        <AlertMessage v-else-if="error"
+                      variant="error">
+
             Siden kunne ikke hentes.
-        </MoleculesAlertMessage>
+
+        </AlertMessage>
 
         <form v-else-if="page"
               class="seo-form"
               @submit.prevent="saveSeo">
-            <!-- SØGERESULTATER -->
-            <section class="seo-card">
-                <h2>Google og søgemaskiner</h2>
 
-                <p class="description">
-                    Tilpas, hvordan siden beskrives
-                    i søgeresultater.
-                </p>
+            <!-- GOOGLE OG SØGEMASKINER -->
+            <AdminCard title="Overskrifter og billeder"
+                       description="Tilpas sidens overskrifter og billedbeskrivelser for søgemaskiner og skærmlæsere.">
 
-                <label for="seo-title">
-                    SEO-titel
-                </label>
+                <div class="card-fields">
 
-                <input id="seo-title"
-                       v-model="seo.title"
-                       maxlength="100"
-                       placeholder="Dametøj og herretøj | HUSET" />
+                    <FormField id="seo-title"
+                               label="SEO-titel"
+                               :hint="`${seo.title.length} tegn. Omkring 60 tegn er en vejledende grænse.`"
+                               v-slot="{ id, describedBy }">
 
-                <small>
-                    {{ seo.title.length }} tegn.
-                    Omkring 60 tegn er en vejledende grænse.
-                </small>
+                        <BaseInput :id="id"
+                                   v-model="seo.title"
+                                   maxlength="100"
+                                   placeholder="Dametøj og herretøj | HUSET"
+                                   :aria-describedby="describedBy" />
 
-                <label for="seo-description">
-                    Meta description
-                </label>
+                    </FormField>
 
-                <textarea id="seo-description"
-                          v-model="seo.description"
-                          rows="4"
-                          maxlength="300"
-                          placeholder="Beskriv sidens indhold" />
+                    <FormField id="seo-description"
+                               label="Meta description"
+                               :hint="`${seo.description.length} tegn. Omkring 160 tegn er vejledende.`"
+                               v-slot="{ id, describedBy }">
 
-                <small>
-                    {{ seo.description.length }} tegn.
-                    Omkring 160 tegn er vejledende.
-                </small>
+                        <BaseTextarea :id="id"
+                                      v-model="seo.description"
+                                      rows="4"
+                                      maxlength="300"
+                                      placeholder="Beskriv sidens indhold"
+                                      :aria-describedby="describedBy" />
 
-                <h3>Forhåndsvisning</h3>
+                    </FormField>
 
-                <div class="search-preview">
-                    <small>{{ previewUrl }}</small>
+                    <!-- GOOGLE-FORHÅNDSVISNING -->
+                    <h3 class="subheading">
+                        Forhåndsvisning
+                    </h3>
 
-                    <strong>{{ previewTitle }}</strong>
+                    <div class="search-preview">
 
-                    <p>{{ previewDescription }}</p>
+                        <small>
+                            {{ previewUrl }}
+                        </small>
+
+                        <strong>
+                            {{ previewTitle }}
+                        </strong>
+
+                        <p>
+                            {{ previewDescription }}
+                        </p>
+
+                    </div>
+
+                    <p class="description">
+
+                        Google kan vælge andre tekster
+                        end dem, du angiver her.
+
+                    </p>
+
                 </div>
 
-                <p class="description">
-                    Google kan vælge andre tekster
-                    end dem, du angiver her.
-                </p>
-            </section>
+            </AdminCard>
 
             <!-- SOCIAL DELING -->
-            <section class="seo-card">
-                <h2>Deling på sociale medier</h2>
+            <AdminCard title="Deling på sociale medier">
 
-                <label for="og-title">
-                    Delingstitel
-                </label>
+                <div class="card-fields">
 
-                <input id="og-title"
-                       v-model="seo.ogTitle"
-                       maxlength="100"
-                       placeholder="Brug SEO-titlen, hvis tom" />
+                    <FormField id="og-title"
+                               label="Delingstitel">
 
-                <label for="og-description">
-                    Delingsbeskrivelse
-                </label>
+                        <BaseInput id="og-title"
+                                   v-model="seo.ogTitle"
+                                   maxlength="100"
+                                   placeholder="Brug SEO-titlen, hvis tom" />
 
-                <textarea id="og-description"
-                          v-model="seo.ogDescription"
-                          maxlength="300"
-                          rows="3"
-                          placeholder="Brug meta description, hvis tom" />
+                    </FormField>
 
-                <label>
-                    Delingsbillede
-                </label>
+                    <FormField id="og-description"
+                               label="Delingsbeskrivelse">
 
-                <p class="description">
-                    Anbefalet format omkring 1200 × 630 pixels.
-                </p>
+                        <BaseTextarea id="og-description"
+                                      v-model="seo.ogDescription"
+                                      maxlength="300"
+                                      rows="3"
+                                      placeholder="Brug meta description, hvis tom" />
 
-                <AdminImagePicker v-model="seo.ogImage" />
+                    </FormField>
 
-                <div class="social-preview">
-                    <img v-if="seo.ogImage"
-                         :src="seo.ogImage"
-                         alt="" />
+                    <!-- DELINGSBILLEDE -->
+                    <div class="image-field">
 
-                    <strong>
-                        {{ seo.ogTitle || previewTitle }}
-                    </strong>
+                        <h3 class="field-heading">
+                            Delingsbillede
+                        </h3>
 
-                    <p>
-                        {{
-                            seo.ogDescription ||
-                            previewDescription
-                        }}
-                    </p>
+                        <p class="description">
+
+                            Anbefalet format omkring
+                            1200 × 630 pixels.
+
+                        </p>
+
+                        <AdminImagePicker v-model="seo.ogImage" />
+
+                    </div>
+
+                    <!-- FORHÅNDSVISNING AF DELING -->
+                    <h3 class="subheading">
+                        Forhåndsvisning
+                    </h3>
+
+                    <div class="social-preview">
+
+                        <img v-if="seo.ogImage"
+                             :src="seo.ogImage"
+                             alt="" />
+
+                        <strong>
+
+                            {{ seo.ogTitle || previewTitle }}
+
+                        </strong>
+
+                        <p>
+
+                            {{
+                                seo.ogDescription ||
+                                previewDescription
+                            }}
+
+                        </p>
+
+                    </div>
+
                 </div>
-            </section>
+
+            </AdminCard>
 
             <!-- MODULERNES SEO -->
-            <section class="seo-card">
-                <h2>Overskrifter og billeder</h2>
-
-                <p class="description">
-                    Vælg overskriftsniveauer og
-                    beskriv billederne på siden.
-                </p>
+            <AdminCard title="Overskrifter og billeder"
+                       description="Vælg overskriftsniveauer og beskriv billederne på siden.">
 
                 <SeoSectionsEditor v-model="sectionSeo"
                                    :sections="page.sections || []" />
-            </section>
+
+            </AdminCard>
 
             <!-- INDEKSERING -->
-            <section class="seo-card">
-                <h2>Indeksering</h2>
+            <AdminCard title="Indeksering">
 
-                <label class="checkbox-line">
-                    <input v-model="seo.noIndex"
-                           type="checkbox" />
+                <div class="card-fields">
 
-                    Bed søgemaskiner om ikke at indeksere siden
-                </label>
+                    <label class="checkbox-line">
 
-                <p class="description">
-                    Canonical URL:
-                    <strong>{{ previewUrl }}</strong>
-                </p>
+                        <BaseCheckbox v-model="seo.noIndex" />
 
-                <p v-if="!isPublished"
-                   class="draft-notice">
-                    Siden er en kladde og er ikke
-                    tilgængelig offentligt.
-                </p>
-            </section>
+                        Bed søgemaskiner om ikke at indeksere siden
+
+                    </label>
+
+                    <p class="description canonical-url">
+
+                        Canonical URL:
+
+                        <strong>
+                            {{ previewUrl }}
+                        </strong>
+
+                    </p>
+
+                    <p v-if="!isPublished"
+                       class="draft-notice">
+
+                        Siden er en kladde og er ikke
+                        tilgængelig offentligt.
+
+                    </p>
+
+                </div>
+
+            </AdminCard>
 
             <!-- SEO-ANALYSE -->
             <SeoAnalysis :page="page"
                          :seo="seo"
                          :section-seo="sectionSeo" />
 
-            <!-- FEJLBESKED -->
-            <MoleculesAlertMessage v-if="errorMessage"
-                                   variant="error">
-                {{ errorMessage }}
-            </MoleculesAlertMessage>
+            <!-- NAVIGATION -->
+            <div class="navigation-actions">
 
-            <!-- BEKRÆFTELSE EFTER GEMNING -->
-            <div v-if="hasSaved && !hasChanges"
-                 class="saved-message"
-                 role="status"
-                 aria-live="polite">
-                <span class="saved-icon" aria-hidden="true">
-                    ✓
-                </span>
-
-                <div>
-                    <strong>SEO-indstillingerne er gemt</strong>
-                    <p>{{ successMessage }}</p>
-                </div>
-            </div>
-
-            <!-- HANDLINGER -->
-            <div class="actions">
-                <!-- GEM -->
-                <AtomsBaseButton type="submit"
-                                 variant="primary"
-                                 :disabled="isSaving || !hasChanges">
-                    <template v-if="isSaving">
-                        Gemmer...
-                    </template>
-
-                    <template v-else-if="!hasChanges && hasSaved">
-                        ✓ Gemt
-                    </template>
-
-                    <template v-else>
-                        Gem SEO-indstillinger
-                    </template>
-                </AtomsBaseButton>
-
-                <!-- TILBAGE TIL SIDER -->
-                <NuxtLink to="/admin/pages"
-                          class="action-link">
-                    ← Tilbage til sider
-                </NuxtLink>
-
-                <!-- REDIGER SIDE -->
                 <NuxtLink :to="`/admin/pages/${pageId}`"
-                          class="action-link">
+                          class="dashboard-link dashboard-link--secondary">
+
                     Rediger side
+
                 </NuxtLink>
 
-                <!-- SE OFFENTLIG SIDE -->
                 <a v-if="isPublished"
                    :href="publicPath"
                    target="_blank"
                    rel="noopener noreferrer"
-                   class="action-link">
+                   class="dashboard-link dashboard-link--secondary">
+
                     Se offentlig side ↗
+
                 </a>
 
                 <span v-else
                       class="unpublished-hint">
+
                     Offentlig visning er tilgængelig,
                     når siden er publiceret.
+
                 </span>
+
             </div>
 
-            <p v-if="hasChanges"
-               class="unsaved-message">
-                Du har ugemte ændringer.
-            </p>
+            <!-- GEMMEHANDLINGER -->
+            <AdminFormActions :saving="isSaving"
+                              :disabled="!hasChanges"
+                              :dirty="hasChanges"
+                              :saved="hasSaved && !hasChanges"
+                              sticky>
+
+                <template v-if="errorMessage" #feedback>
+
+                    <AlertMessage variant="error">
+
+                        {{ errorMessage }}
+
+                    </AlertMessage>
+
+                </template>
+
+            </AdminFormActions>
+
         </form>
+
     </section>
 </template>
 
@@ -473,92 +501,63 @@
         padding-bottom: 48px;
     }
 
-    .seo-header {
-        display: flex;
-        justify-content: space-between;
-        gap: 20px;
-        flex-wrap: wrap;
-        margin-bottom: 28px;
-    }
-
-        .seo-header h1 {
-            margin: 0 0 8px;
-        }
-
-        .seo-header p,
-        .description,
-        .seo-card small {
-            color: #72706a;
-        }
-
-    .back-link {
-        color: #191919;
-        text-decoration: underline;
-    }
-
     .seo-form {
         display: flex;
         flex-direction: column;
         gap: 20px;
     }
 
-    .seo-card {
+    .card-fields {
         display: flex;
         flex-direction: column;
-        gap: 12px;
-        padding: 24px;
-        border: 1px solid #dedbd3;
-        border-radius: 18px;
-        background: white;
+        gap: 18px;
     }
-
-        .seo-card h2 {
-            margin: 0;
-        }
-
-        .seo-card h3 {
-            margin: 10px 0 0;
-        }
-
-        .seo-card label {
-            font-size: 13px;
-            font-weight: 600;
-        }
-
-        .seo-card > input,
-        .seo-card > textarea {
-            width: 100%;
-            padding: 12px 14px;
-            border: 1px solid #dedbd3;
-            border-radius: 12px;
-            background: white;
-            color: #191919;
-            font: inherit;
-            box-sizing: border-box;
-        }
-
-            .seo-card > input:focus,
-            .seo-card > textarea:focus {
-                outline: 2px solid #242321;
-                outline-offset: 1px;
-            }
 
     .description {
         margin: 0;
+        color: var(--huset-muted, #72706a);
         font-size: 13px;
         line-height: 1.5;
     }
+
+    .subheading {
+        margin: 4px 0 0;
+        font-size: 16px;
+    }
+
+    /* Delingsbillede */
+
+    .image-field {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .field-heading {
+        margin: 0;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    /* Forhåndsvisning */
 
     .search-preview,
     .social-preview {
         display: flex;
         flex-direction: column;
         gap: 8px;
+        min-width: 0;
         padding: 18px;
-        border: 1px solid #dedbd3;
-        border-radius: 12px;
+        border: 1px solid var(--huset-border, #dedbd3);
+        border-radius: var(--huset-radius-control, 12px);
+        background: var(--huset-surface, #fff);
         overflow-wrap: anywhere;
     }
+
+        .search-preview small {
+            color: var(--huset-muted, #72706a);
+            font-size: 12px;
+        }
 
         .search-preview strong {
             color: #1a0dab;
@@ -571,24 +570,35 @@
             margin: 0;
             color: #555;
             font-size: 13px;
+            line-height: 1.5;
         }
 
         .social-preview img {
+            display: block;
             width: 100%;
             max-height: 250px;
             object-fit: cover;
+            border-radius: 8px;
         }
+
+    /* Indeksering */
 
     .checkbox-line {
         display: flex;
         align-items: center;
         gap: 10px;
+        cursor: pointer;
+        font-size: 13px;
+        line-height: 1.5;
     }
 
         .checkbox-line input {
-            width: 18px;
-            height: 18px;
+            flex-shrink: 0;
         }
+
+    .canonical-url {
+        overflow-wrap: anywhere;
+    }
 
     .draft-notice {
         margin: 0;
@@ -597,92 +607,59 @@
         color: #8a6418;
         border-radius: 10px;
         font-size: 13px;
-    }
-
-    /* Tydelig besked efter gemning. */
-    .saved-message {
-        display: flex;
-        align-items: flex-start;
-        gap: 14px;
-        padding: 18px;
-        border: 1px solid #c8dfd0;
-        border-radius: 14px;
-        background: #f0f8f2;
-        color: #245c39;
-    }
-
-    .saved-icon {
-        display: grid;
-        place-items: center;
-        width: 28px;
-        height: 28px;
-        flex-shrink: 0;
-        border-radius: 50%;
-        background: #d7eddf;
-        font-weight: 700;
-    }
-
-    .saved-message strong {
-        display: block;
-        margin-bottom: 4px;
-    }
-
-    .saved-message p {
-        margin: 0;
-        font-size: 13px;
         line-height: 1.5;
     }
 
-    .actions {
+    /* Navigation */
+
+    .navigation-actions {
         display: flex;
         align-items: center;
-        gap: 12px;
         flex-wrap: wrap;
+        gap: 12px;
     }
-
-    .action-link {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        min-height: 42px;
-        padding: 10px 14px;
-        border: 1px solid #dedbd3;
-        border-radius: 10px;
-        background: white;
-        color: #191919;
-        text-decoration: none;
-        font-size: 13px;
-        font-weight: 600;
-        box-sizing: border-box;
-    }
-
-        .action-link:hover {
-            background: #f6f4ef;
-        }
 
     .unpublished-hint {
-        color: #72706a;
+        color: var(--huset-muted, #72706a);
         font-size: 12px;
+        line-height: 1.5;
     }
 
-    .unsaved-message {
-        margin: 0;
-        color: #8a6418;
-        font-size: 13px;
-    }
+    /* Responsivt layout */
 
     @media (max-width: 600px) {
-        .seo-card {
-            padding: 16px;
+        .seo-page {
+            padding-bottom: 28px;
         }
 
-        .actions {
-            align-items: stretch;
-            flex-direction: column;
+        .seo-form {
+            gap: 16px;
         }
 
-        .action-link {
-            width: 100%;
+        .card-fields {
+            gap: 14px;
+        }
+
+        .search-preview,
+        .social-preview {
+            padding: 14px;
+        }
+
+            .search-preview strong {
+                font-size: 18px;
+            }
+
+        .navigation-actions {
+            gap: 8px;
+        }
+
+            .navigation-actions .dashboard-link {
+                flex: 1;
+                text-align: center;
+            }
+
+        .unpublished-hint {
+            flex-basis: 100%;
         }
     }
 </style>

@@ -60,7 +60,7 @@
             : 'Skriv din adgangskode.'
     })
 
-    // Fjerner tidligere serverfejl, når brugeren retter noget.
+    // Fjerner serverfejl, når brugeren retter noget.
     watch([email, password], () => {
         errorMessage.value = ''
     })
@@ -128,22 +128,33 @@
 
 <template>
     <section class="login-page">
-        <div class="login-card">
-            <header class="login-header">
-                <h1>Administrator-login</h1>
-                <p>
-                    Log ind for at administrere HUSETs hjemmeside.
-                </p>
-            </header>
 
+        <MoleculesAdminCard class="login-panel"
+                            aria-labelledby="login-title">
+
+            <!-- OVERSKRIFT -->
+            <template #header>
+
+                <div class="login-header">
+
+                    <h1 id="login-title">
+                        Login
+                    </h1>
+                </div>
+
+            </template>
+
+            <!-- LOGINFORMULAR -->
             <form class="login-form"
                   novalidate
                   @submit.prevent="handleLogin">
+
                 <MoleculesFormField id="login-email"
                                     label="E-mail"
                                     :error="emailError"
                                     required
                                     v-slot="{ id, describedBy, invalid }">
+
                     <AtomsBaseInput :id="id"
                                     v-model="email"
                                     type="email"
@@ -152,6 +163,7 @@
                                     :aria-describedby="describedBy"
                                     @blur="touched.email = true"
                                     required />
+
                 </MoleculesFormField>
 
                 <MoleculesFormField id="login-password"
@@ -159,6 +171,7 @@
                                     :error="passwordError"
                                     required
                                     v-slot="{ id, describedBy, invalid }">
+
                     <AtomsBaseInput :id="id"
                                     v-model="password"
                                     type="password"
@@ -167,21 +180,35 @@
                                     :aria-describedby="describedBy"
                                     @blur="touched.password = true"
                                     required />
+
                 </MoleculesFormField>
 
+                <!-- FEJLBESKED -->
                 <MoleculesAlertMessage v-if="errorMessage"
                                        variant="error">
+
                     {{ errorMessage }}
+
                 </MoleculesAlertMessage>
 
+                <!-- LOGIN -->
                 <AtomsBaseButton class="login-button"
                                  type="submit"
                                  variant="primary"
                                  :disabled="isLoading">
-                    {{ isLoading ? 'Logger ind...' : 'Log ind' }}
+
+                    {{
+                        isLoading
+                            ? 'Logger ind...'
+                            : 'Log ind'
+                    }}
+
                 </AtomsBaseButton>
+
             </form>
-        </div>
+
+        </MoleculesAdminCard>
+
     </section>
 </template>
 
@@ -192,28 +219,34 @@
         padding: 60px 20px;
     }
 
-    .login-card {
+    .login-panel {
         width: 100%;
         max-width: 420px;
-        padding: 32px;
-        background: var(--ui-surface, white);
-        border: 1px solid var(--ui-border, #ddd);
-        border-radius: var(--ui-radius-lg, 12px);
         box-sizing: border-box;
     }
 
-    .login-header {
-        margin-bottom: 28px;
+        .login-panel > :deep(.admin-card__header) {
+            padding: 32px 32px 0;
+        }
+
+        .login-panel > :deep(.admin-card__body) {
+            padding: 28px 32px 32px;
+        }
+
+    .login-header h1 {
+        margin: 0 0 12px;
+        font-size: 26px;
+        font-weight: 850;
+        line-height: 1.2;
+        letter-spacing: -.03em;
     }
 
-        .login-header h1 {
-            margin: 0 0 12px;
-        }
-
-        .login-header p {
-            margin: 0;
-            color: var(--ui-muted, #666);
-        }
+    .login-header p {
+        margin: 0;
+        color: var(--huset-muted, #72706a);
+        font-size: 14px;
+        line-height: 1.5;
+    }
 
     .login-form {
         display: flex;
@@ -223,15 +256,26 @@
 
     .login-button {
         width: 100%;
+        min-height: 46px;
     }
+
+    /* Mobilvisning */
 
     @media (max-width: 600px) {
         .login-page {
             padding: 24px 12px;
         }
 
-        .login-card {
+        .login-panel > :deep(.admin-card__header) {
+            padding: 24px 24px 0;
+        }
+
+        .login-panel > :deep(.admin-card__body) {
             padding: 24px;
+        }
+
+        .login-header h1 {
+            font-size: 24px;
         }
     }
 </style>

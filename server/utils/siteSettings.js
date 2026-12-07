@@ -1,4 +1,8 @@
 
+import { siteFontOptions as fontOptions } from '#shared/siteFonts.js'
+
+export { fontOptions }
+
 export const defaultSiteSettings = {
     siteName: 'HUSET',
     logoUrl: '',
@@ -31,12 +35,6 @@ export const defaultSiteSettings = {
         spacing: 'normal',
         iconSize: 'normal'
     }
-}
-
-export const fontOptions = {
-    system: 'Arial, Helvetica, sans-serif',
-    modern: 'Inter, Arial, sans-serif',
-    classic: 'Georgia, Times New Roman, serif'
 }
 
 export function normalizeSiteSettings(value = {}) {

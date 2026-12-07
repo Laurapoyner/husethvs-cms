@@ -1,11 +1,12 @@
-﻿
-<template>
+﻿<template>
     <details class="alt-guide">
+
         <summary>
             Hjælp: Hvordan skriver jeg en god ALT-tekst?
         </summary>
 
         <div class="guide-content">
+
             <p>
                 Beskriv kort det vigtigste på billedet,
                 så en person, der ikke kan se det,
@@ -26,36 +27,33 @@
                 butik, herretøj.
             </p>
 
-            <p>
-                Skriv ikke "billede af", og gentag
-                ikke søgeord. Hvis billedet kun er
-                pynt, kan du markere det som dekorativt
-                under sidens SEO. Så behøver det ikke
-                en ALT-tekst.
-            </p>
         </div>
+
     </details>
 </template>
 
 <style scoped>
     .alt-guide {
-        padding: 11px 13px;
-        border: 1px solid #d5e0ea;
-        border-radius: 11px;
-        background: #f5f9fd;
-        color: #242321;
         font-size: 13px;
         line-height: 1.55;
     }
 
         .alt-guide summary {
             cursor: pointer;
-            font-weight: 750;
-            color: #28618c;
+            font-weight: 500;
+            color: var(--huset-muted, #72706a);
         }
 
+            .alt-guide summary:hover {
+                color: var(--huset-text, #191919);
+            }
+
     .guide-content {
-        padding-top: 9px;
+        margin-top: 10px;
+        padding: 12px;
+        border: 1px solid var(--huset-border, #dedbd3);
+        border-radius: 10px;
+        background: var(--huset-bg, #f6f4ef);
     }
 
         .guide-content p {

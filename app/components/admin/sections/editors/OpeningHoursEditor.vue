@@ -1,4 +1,3 @@
-
 <script setup>
     const props = defineProps({
         section: {
@@ -8,10 +7,16 @@
     })
 
     const dayNames = [
-        'Mandag', 'Tirsdag', 'Onsdag',
-        'Torsdag', 'Fredag', 'Lørdag', 'Søndag'
+        'Mandag',
+        'Tirsdag',
+        'Onsdag',
+        'Torsdag',
+        'Fredag',
+        'Lørdag',
+        'Søndag'
     ]
 
+    // Initialiserer ugens åbningstider.
     if (!Array.isArray(props.section.hours)) {
         props.section.hours = dayNames.map(name => ({
             name,
@@ -21,8 +26,10 @@
         }))
     }
 
+    // Kopierer mandagens åbningstider til tirsdag-fredag.
     function copyWeekdays() {
         const monday = props.section.hours[0]
+
         if (!monday) return
 
         props.section.hours.slice(1, 5).forEach(day => {
@@ -35,71 +42,95 @@
 
 <template>
     <div class="hours-editor">
+
+        <!-- STANDARDÅBNINGSTIDER -->
         <label class="source-choice">
-            <input v-model="section.useBusinessDefaults"
-                   type="checkbox" />
+
+            <AtomsBaseCheckbox v-model="section.useBusinessDefaults" />
 
             Brug standardåbningstider fra Virksomhedsdata og SEO
+
         </label>
 
         <p v-if="section.useBusinessDefaults"
            class="editor-hint">
+
             Åbningstiderne hentes automatisk fra
             Virksomhedsdata og SEO. Fjern markeringen
-            for at bruge egne tider, f.eks. til Outlet.
+            for at bruge egne åbningstider.
+
         </p>
 
+        <!-- INDIVIDUELLE ÅBNINGSTIDER -->
         <template v-else>
-            <strong class="heading">Ugens åbningstider</strong>
+
+            <strong class="heading">
+                Ugens åbningstider
+            </strong>
 
             <div class="hours-table">
+
+                <!-- KOLONNEOVERSKRIFTER -->
                 <div class="table-header">
+
                     <span>Dag</span>
                     <span>Åbner</span>
                     <span>Lukker</span>
                     <span>Lukket</span>
+
                 </div>
 
+                <!-- UGENS DAGE -->
                 <div v-for="day in section.hours"
                      :key="day.name"
                      class="hours-row">
+
                     <span class="day-name">
                         {{ day.name }}
                     </span>
 
-                    <input v-model="day.open"
-                           type="time"
-                           class="time-input"
-                           :aria-label="`${day.name} åbner`"
-                           :disabled="day.closed" />
+                    <!-- ÅBNINGSTID -->
+                    <AtomsBaseInput v-model="day.open"
+                                    type="time"
+                                    class="time-input"
+                                    :aria-label="`${day.name} åbner`"
+                                    :disabled="day.closed" />
 
-                    <input v-model="day.close"
-                           type="time"
-                           class="time-input"
-                           :aria-label="`${day.name} lukker`"
-                           :disabled="day.closed" />
+                    <!-- LUKKETID -->
+                    <AtomsBaseInput v-model="day.close"
+                                    type="time"
+                                    class="time-input"
+                                    :aria-label="`${day.name} lukker`"
+                                    :disabled="day.closed" />
 
-                    <label class="closed-cell">
-                        <input v-model="day.closed"
-                               type="checkbox"
-                               :aria-label="`${day.name} lukket`" />
-                    </label>
+                    <!-- LUKKEDAG -->
+                    <div class="closed-cell">
+
+                        <AtomsBaseCheckbox v-model="day.closed"
+                                           :aria-label="`${day.name} lukket`" />
+
+                    </div>
+
                 </div>
+
             </div>
 
+            <!-- KOPIER ÅBNINGSTIDER -->
             <div class="hours-actions">
-                <button type="button"
-                        class="copy-hours-button"
-                        @click="copyWeekdays">
+
+                <AtomsBaseButton type="button"
+                                 variant="secondary"
+                                 class="copy-hours-button"
+                                 @click="copyWeekdays">
+
                     Kopiér mandag til hverdage
-                </button>
+
+                </AtomsBaseButton>
+
             </div>
 
-            <p class="editor-hint">
-                Ændringer vises i forhåndsvisningen.
-                Husk at gemme siden.
-            </p>
         </template>
+
     </div>
 </template>
 
@@ -111,15 +142,19 @@
         min-width: 0;
     }
 
+    /* Valg af åbningstider */
+
     .source-choice {
         display: flex;
         align-items: flex-start;
         gap: 8px;
         font-size: 13px;
+        line-height: 1.5;
         cursor: pointer;
     }
 
-        .source-choice input {
+        .source-choice :deep(input) {
+            flex-shrink: 0;
             margin-top: 2px;
         }
 
@@ -127,9 +162,12 @@
         font-size: 14px;
     }
 
+    /* Åbningstider */
+
     .hours-table {
         width: 100%;
         min-width: 0;
+        overflow-x: auto;
     }
 
     .table-header,
@@ -138,12 +176,13 @@
         grid-template-columns: minmax(52px, .9fr) minmax(0, 1fr) minmax(0, 1fr) 42px;
         gap: 6px;
         align-items: center;
+        min-width: 280px;
     }
 
     .table-header {
+        padding-bottom: 8px;
         font-size: 11px;
         color: var(--ui-muted, #666);
-        padding-bottom: 8px;
     }
 
         .table-header span:last-child {
@@ -157,34 +196,17 @@
     }
 
     .day-name {
-        overflow: hidden;
-        text-overflow: ellipsis;
         font-size: 12px;
         font-weight: 600;
     }
 
+    /* Tidsfelter */
+
     .time-input {
-        width: 100%;
-        min-width: 0;
-        height: 34px;
+        height: 36px;
         padding: 4px;
-        border: 1px solid var(--ui-border, #ddd);
-        border-radius: 6px;
-        background: white;
-        font: inherit;
         font-size: 12px;
-        box-sizing: border-box;
     }
-
-        .time-input:focus-visible {
-            outline: 2px solid #2563eb;
-            outline-offset: 1px;
-        }
-
-        .time-input:disabled {
-            background: #f5f5f5;
-            opacity: .6;
-        }
 
     .closed-cell {
         display: flex;
@@ -192,12 +214,7 @@
         align-items: center;
     }
 
-        .closed-cell input {
-            width: 17px;
-            height: 17px;
-            accent-color: #303030;
-            cursor: pointer;
-        }
+    /* Handlinger */
 
     .hours-actions {
         display: flex;
@@ -205,25 +222,12 @@
     }
 
     .copy-hours-button {
-        padding: 6px 10px;
-        font: inherit;
+        width: 100%;
+        padding: 9px 12px;
         font-size: 12px;
-        font-weight: 500;
-        color: #404650;
-        background: #f1f3f5;
-        border: 1px solid #dfe2e6;
-        border-radius: 6px;
-        cursor: pointer;
     }
 
-        .copy-hours-button:hover {
-            background: #e4e8ed;
-        }
-
-        .copy-hours-button:focus-visible {
-            outline: 2px solid #2563eb;
-            outline-offset: 2px;
-        }
+    /* Hjælpetekst */
 
     .editor-hint {
         margin: 0;

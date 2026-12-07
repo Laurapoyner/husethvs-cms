@@ -1,4 +1,3 @@
-
 <script setup>
     import { computed } from 'vue'
 
@@ -11,29 +10,71 @@
 
     const emit = defineEmits(['update:modelValue'])
 
-    // HUSETs farvepalette
-    const backgroundPresets = [
-        '#FFFFFF',
-        '#F6F4EF',
-        '#EEECE6',
-        '#242321'
-    ]
-
-    const textPresets = [
-        '#191919',
-        '#72706A',
-        '#FFFFFF'
-    ]
-
-    const backgroundColor = computed(
-        () => props.modelValue?.backgroundColor ?? null
+    // Henter hjemmesidens globale designindstillinger.
+    const { data: siteSettings } = useFetch(
+        '/api/site-settings',
+        {
+            key: '/api/site-settings'
+        }
     )
 
-    const textColor = computed(
-        () => props.modelValue?.textColor ?? null
+    const colors = computed(() =>
+        siteSettings.value?.colors ?? {}
     )
 
-    // Opdaterer farver og fjerner gamle afrundingsvalg
+    // Genbruger hjemmesidens standardfarver.
+    const colorPresets = computed(() => [
+        {
+            label: 'Primærfarve',
+            value: colors.value.primary
+        },
+        {
+            label: 'Baggrundsfarve',
+            value: colors.value.background
+        },
+        {
+            label: 'Tekstfarve',
+            value: colors.value.text
+        },
+        {
+            label: 'Sekundær baggrund',
+            value: colors.value.surface
+        }
+    ].filter(color =>
+        /^#[0-9a-fA-F]{6}$/.test(color.value)
+    ))
+
+    const backgroundColor = computed(() =>
+        props.modelValue?.backgroundColor ?? null
+    )
+
+    const textColor = computed(() =>
+        props.modelValue?.textColor ?? null
+    )
+
+    // Konfiguration af farvevælgerne.
+    const colorFields = computed(() => [
+        {
+            key: 'backgroundColor',
+            label: 'Baggrundsfarve',
+            value: backgroundColor.value,
+            fallback: colors.value.background
+        },
+        {
+            key: 'textColor',
+            label: 'Tekstfarve',
+            value: textColor.value,
+            fallback: colors.value.text
+        }
+    ])
+
+    // Kontrollerer den valgte farve.
+    function isSelected(value, color) {
+        return typeof value === 'string' &&
+            value.toLowerCase() === color.toLowerCase()
+    }
+
+    // Opdaterer modulets farver.
     function update(field, value) {
         emit('update:modelValue', {
             backgroundColor: backgroundColor.value,
@@ -42,7 +83,7 @@
         })
     }
 
-    // Tillader kun gyldige HEX-farver
+    // Tillader kun gyldige HEX-farver.
     function chooseColor(field, value) {
         if (
             value === null ||
@@ -52,7 +93,7 @@
         }
     }
 
-    // Nulstiller begge farver
+    // Nulstiller modulets individuelle farver.
     function reset() {
         emit('update:modelValue', {
             backgroundColor: null,
@@ -63,109 +104,116 @@
 
 <template>
     <details class="section-design-editor">
-        <summary>Design og farver</summary>
+
+        <summary>
+            Design og farver
+        </summary>
 
         <div class="design-fields">
 
-            <!-- BAGGRUNDSFARVE -->
-            <div class="design-field">
+            <!-- FARVEVÆLGERE -->
+            <div v-for="field in colorFields"
+                 :key="field.key"
+                 class="design-field">
+
                 <span class="design-label">
-                    Baggrundsfarve
+
+                    {{ field.label }}
+
                 </span>
 
-                <div class="swatches">
-                    <button type="button"
-                            class="auto-swatch"
-                            :class="{
-                            selected: backgroundColor === null
-                        }"
-                            :aria-pressed="backgroundColor === null"
-                            @click="chooseColor('backgroundColor', null)">
-                        Standard
-                    </button>
+                <div class="swatches"
+                     role="group"
+                     :aria-label="field.label">
 
-                    <button v-for="color in backgroundPresets"
-                            :key="color"
+                    <!-- STANDARDFARVE -->
+                    <AtomsBaseButton variant="secondary"
+                                     class="auto-swatch"
+                                     :class="{
+                            selected: field.value === null
+                        }"
+                                     :aria-pressed="field.value === null"
+                                     :aria-label="`${field.label}: Standard`"
+                                     @click="chooseColor(field.key, null)">
+
+                        Standard
+
+                    </AtomsBaseButton>
+
+                    <!-- HJEMMESIDENS FARVEPALET -->
+                    <button v-for="color in colorPresets"
+                            :key="color.label"
                             type="button"
                             class="swatch"
-                            :style="{ backgroundColor: color }"
-                            :class="{
-                            selected: backgroundColor === color
+                            :style="{
+                            backgroundColor: color.value
                         }"
-                            :aria-label="`Baggrund ${color}`"
-                            :aria-pressed="backgroundColor === color"
+                            :class="{
+                            selected: isSelected(
+                                field.value,
+                                color.value
+                            )
+                        }"
+                            :title="`${color.label}: ${color.value}`"
+                            :aria-label="
+                            `${field.label}: ${color.label},
+                            ${color.value}`
+                        "
+                            :aria-pressed="
+                            isSelected(field.value, color.value)
+                        "
                             @click="
-                            chooseColor('backgroundColor', color)
+                            chooseColor(
+                                field.key,
+                                color.value
+                            )
                         " />
 
+                    <!-- INDIVIDUEL FARVE -->
                     <label class="custom-color">
+
                         <span>Egen farve</span>
 
                         <input type="color"
-                               aria-label="Vælg baggrundsfarve"
-                               :value="backgroundColor ?? '#FFFFFF'"
+                               :aria-label="
+                                `Vælg ${field.label.toLowerCase()}`
+                            "
+                               :value="
+                                field.value ??
+                                field.fallback ??
+                                '#000000'
+                            "
                                @input="
                                 chooseColor(
-                                    'backgroundColor',
+                                    field.key,
                                     $event.target.value
                                 )
                             " />
+
                     </label>
+
                 </div>
+
             </div>
 
-            <!-- TEKSTFARVE -->
-            <div class="design-field">
-                <span class="design-label">
-                    Tekstfarve
-                </span>
+            <p class="color-hint">
 
-                <div class="swatches">
-                    <button type="button"
-                            class="auto-swatch"
-                            :class="{
-                            selected: textColor === null
-                        }"
-                            :aria-pressed="textColor === null"
-                            @click="chooseColor('textColor', null)">
-                        Standard
-                    </button>
+                Farvepaletten hentes fra
+                Hjemmesideindstillinger.
 
-                    <button v-for="color in textPresets"
-                            :key="color"
-                            type="button"
-                            class="swatch"
-                            :style="{ backgroundColor: color }"
-                            :class="{
-                            selected: textColor === color
-                        }"
-                            :aria-label="`Tekstfarve ${color}`"
-                            :aria-pressed="textColor === color"
-                            @click="chooseColor('textColor', color)" />
-
-                    <label class="custom-color">
-                        <span>Egen farve</span>
-
-                        <input type="color"
-                               aria-label="Vælg tekstfarve"
-                               :value="textColor ?? '#191919'"
-                               @input="
-                                chooseColor(
-                                    'textColor',
-                                    $event.target.value
-                                )
-                            " />
-                    </label>
-                </div>
-            </div>
+            </p>
 
             <!-- NULSTIL -->
-            <button type="button"
-                    class="reset-button"
-                    @click="reset">
+            <AtomsBaseButton variant="secondary"
+                             class="reset-button"
+                             @click="reset">
+
                 Nulstil farver
-            </button>
+
+            </AtomsBaseButton>
+
         </div>
+
     </details>
 </template>
 
@@ -185,6 +233,8 @@
             background: var(--huset-surface-soft, #eeece6);
         }
 
+    /* Farveindstillinger */
+
     .design-fields {
         display: grid;
         gap: 17px;
@@ -194,6 +244,7 @@
     .design-field {
         display: grid;
         gap: 9px;
+        min-width: 0;
     }
 
     .design-label {
@@ -201,6 +252,8 @@
         font-weight: 750;
         color: var(--huset-text, #191919);
     }
+
+    /* Farvepalet */
 
     .swatches {
         display: flex;
@@ -224,17 +277,7 @@
             outline-offset: 2px;
         }
 
-    .auto-swatch,
-    .reset-button {
-        padding: 8px 10px;
-        border: 1px solid var(--huset-border, #dedbd3);
-        border-radius: 10px;
-        background: #fff;
-        color: #191919;
-        font: inherit;
-        font-size: 12px;
-        cursor: pointer;
-    }
+    /* Individuel farve */
 
     .custom-color {
         display: inline-flex;
@@ -252,14 +295,33 @@
             cursor: pointer;
         }
 
+    /* Hjælpetekst */
+
+    .color-hint {
+        margin: 0;
+        font-size: 11px;
+        color: var(--huset-muted, #72706a);
+        line-height: 1.5;
+    }
+
+    /* Handlinger */
+
+    .auto-swatch,
+    .reset-button {
+        padding: 8px 10px;
+        font-size: 12px;
+    }
+
     .reset-button {
         justify-self: start;
     }
 
-    button:focus-visible,
-    input:focus-visible,
+    /* Tilgængelighed */
+
+    .swatch:focus-visible,
+    .custom-color input:focus-visible,
     summary:focus-visible {
-        outline: 2px solid #242321;
+        outline: 2px solid var(--ui-focus, #242321);
         outline-offset: 3px;
     }
 </style>

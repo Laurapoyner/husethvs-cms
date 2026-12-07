@@ -3,14 +3,14 @@ import { getDatabase } from '../../utils/mongodb.js'
 import { requireAdmin } from '../../utils/requireAdmin.js'
 
 export default defineEventHandler(async (event) => {
-    // Statistikken er kun tilgængelig for administratoren.
+    // Statistikken er kun tilgÃ¦ngelig for administratoren.
     await requireAdmin(event)
 
     const db = await getDatabase()
     const pages = db.collection('pages')
     const images = db.collection('images')
 
-    // Hent kun SEO-metadata og optællinger.
+    // Hent kun SEO-metadata og optÃ¦llinger.
     // Ingen billedfiler eller sideindhold hentes.
     const [
         publishedPages,
@@ -53,7 +53,7 @@ export default defineEventHandler(async (event) => {
     ])
 
     // To SEO-felter pr. publiceret side.
-    // Vi tæller felter udfyldt i CMS'ets SEO-editor.
+    // Vi tÃ¦ller felter udfyldt i CMS'ets SEO-editor.
     let seoTitleFilled = 0
     let seoDescriptionFilled = 0
 

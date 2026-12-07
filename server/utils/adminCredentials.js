@@ -12,8 +12,8 @@ export async function getAdminCredentials() {
         .collection('adminCredentials')
         .findOne({ _id: ADMIN_ID })
 
-    // Når der er gemt en adgangskode i MongoDB,
-    // bruges den altid frem for miljøvariablen.
+    // NÃ¥r der er gemt en adgangskode i MongoDB,
+    // bruges den altid frem for miljÃ¸variablen.
     if (record) {
         if (
             typeof record.passwordHash !== 'string' ||
@@ -24,7 +24,7 @@ export async function getAdminCredentials() {
             throw createError({
                 statusCode: 503,
                 statusMessage:
-                    'Administratorlogin er ikke tilgængeligt.'
+                    'Administratorlogin er ikke tilgÃ¦ngeligt.'
             })
         }
 
@@ -34,7 +34,7 @@ export async function getAdminCredentials() {
         }
     }
 
-    // Kun før det første adgangskodeskift.
+    // Kun fÃ¸r det fÃ¸rste adgangskodeskift.
     const passwordHash =
         process.env.ADMIN_PASSWORD_HASH
 
@@ -63,7 +63,7 @@ export async function saveAdminPassword(
     const passwordHash =
         await hashPassword(newPassword)
 
-    // Ny version gør gamle administratorsessioner ugyldige.
+    // Ny version gÃ¸r gamle administratorsessioner ugyldige.
     const version = randomBytes(16).toString('hex')
     const changedAt = new Date()
 
@@ -91,8 +91,8 @@ export async function saveAdminPassword(
         }
     }
 
-    // Opdatér kun, hvis adgangskoden ikke er ændret
-    // siden vi læste den.
+    // OpdatÃ©r kun, hvis adgangskoden ikke er Ã¦ndret
+    // siden vi lÃ¦ste den.
     const result = await collection.updateOne(
         {
             _id: ADMIN_ID,

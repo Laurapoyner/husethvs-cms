@@ -4,6 +4,7 @@
     import * as simpleIcons from 'simple-icons'
     import SiteNavigation from '~/components/shared/SiteNavigation.vue'
     import { store } from '~/data/store.js'
+    import { siteFontOptions as fonts } from '#shared/siteFonts.js'
 
     // Navigation fra CMS'et.
     const { data: navigation } = await useFetch(
@@ -50,12 +51,6 @@
                 item.path !== '/forside'
         )
     ])
-
-    const fonts = {
-        system: 'Arial, Helvetica, sans-serif',
-        modern: 'Inter, Arial, sans-serif',
-        classic: 'Georgia, Times New Roman, serif'
-    }
 
     // Samme placering bruges af logo og navigation.
     const alignment = {
@@ -252,14 +247,17 @@
 <template>
     <div class="site-layout"
          :style="siteStyles">
+
         <!-- HEADER -->
         <header class="site-header">
+
             <div class="header-inner">
 
                 <!-- Logo eller tekst som fallback -->
                 <NuxtLink to="/"
                           class="site-brand"
                           aria-label="Gå til forsiden">
+
                     <img v-if="siteSettings?.logoUrl"
                          :src="siteSettings.logoUrl"
                          :alt="siteSettings.siteName"
@@ -271,11 +269,14 @@
                             'HUSET'
                         }}
                     </span>
+
                 </NuxtLink>
 
                 <!-- Dynamisk navigation -->
                 <SiteNavigation :menu-items="menuItems" />
+
             </div>
+
         </header>
 
         <!-- INDHOLD -->
@@ -285,6 +286,7 @@
 
         <!-- FOOTER -->
         <footer class="site-footer">
+
             <p>
                 © {{ new Date().getFullYear() }}
                 {{
@@ -298,7 +300,9 @@
                     footer.showAddress &&
                     siteSettings?.footerAddress
                 ">
+
                 {{ siteSettings.footerAddress }}
+
             </p>
 
             <!-- Telefonnummer -->
@@ -306,9 +310,11 @@
                     footer.showPhone &&
                     contact.phone
                 ">
+
                 <a :href="phoneHref">
                     {{ contact.phone }}
                 </a>
+
             </p>
 
             <!-- E-mail -->
@@ -316,9 +322,11 @@
                     footer.showEmail &&
                     contact.email
                 ">
+
                 <a :href="`mailto:${contact.email}`">
                     {{ contact.email }}
                 </a>
+
             </p>
 
             <!-- Sociale medier -->
@@ -328,6 +336,7 @@
                 "
                  class="footer-socials"
                  aria-label="Sociale medier">
+
                 <a v-for="(profile, index) in socialProfiles"
                    :key="`${profile.url}-${index}`"
                    :href="profile.url"
@@ -338,194 +347,196 @@
                     }"
                    target="_blank"
                    rel="noopener noreferrer">
+
                     <svg v-if="profile.icon"
                          viewBox="0 0 24 24"
                          fill="currentColor"
                          aria-hidden="true">
+
                         <path :d="profile.icon.path" />
+
                     </svg>
 
                     <span v-else>
                         {{ profile.label }}
                     </span>
+
                 </a>
+
             </nav>
+
         </footer>
+
     </div>
 </template>
 
 <style scoped>
-       /*
-    * SCROLLBAR
-    *
-    * Den tidligere regel:
-    *
-    * :global(html) {
-    *     scrollbar-gutter: stable;
-    * }
-    *
-    * er fjernet.
-    *
-    * Browseren bestemmer nu selv,
-    * om en scrollbar er nødvendig.
-    */
+    /* Hjemmesidens layout */
 
-       /* HJEMMESIDENS LAYOUT */
-       .site-layout {
-           display: flex;
-           flex-direction: column;
-           min-height: 100vh;
-           background: var(--site-background);
-           color: var(--site-text);
-           font-family: var(--site-font);
-       }
+    .site-layout {
+        display: flex;
+        flex-direction: column;
+        min-height: 100vh;
+        background: var(--site-background);
+        color: var(--site-text);
+        font-family: var(--site-font);
+    }
 
-       /* HEADER */
-       .site-header {
-           flex-shrink: 0;
-           width: 100%;
-           background: var(--header-bg);
-           border-bottom: 1px solid color-mix( in srgb, var(--site-text) 10%, transparent );
-       }
+    /* Header */
 
-       .header-inner {
-           display: flex;
-           flex-direction: column;
-           align-items: var(--header-align);
-           justify-content: center;
-           gap: 12px;
-           width: 100%;
-           min-height: 104px;
-           max-width: 1440px;
-           margin: 0 auto;
-           padding: var(--header-spacing) 24px;
-           box-sizing: border-box;
-       }
+    .site-header {
+        flex-shrink: 0;
+        width: 100%;
+        background: var(--header-bg);
+        border-bottom: 1px solid color-mix( in srgb, var(--site-text) 10%, transparent );
+    }
 
-           /* Logo og navigation bruger samme alignment. */
-           .header-inner :deep( .site-navigation .nav-list ) {
-               justify-content: var(--header-align);
-           }
+    .header-inner {
+        display: flex;
+        flex-direction: column;
+        align-items: var(--header-align);
+        justify-content: center;
+        gap: 12px;
+        width: 100%;
+        min-height: 104px;
+        max-width: 1440px;
+        margin: 0 auto;
+        padding: var(--header-spacing) 24px;
+        box-sizing: border-box;
+    }
 
-       .site-brand {
-           display: inline-flex;
-           align-items: center;
-           justify-content: center;
-           min-height: 40px;
-           max-width: 100%;
-           color: var(--site-text);
-           text-decoration: none;
-           font-size: 28px;
-           font-weight: 700;
-           line-height: 1.1;
-       }
+        /* Logo og navigation bruger samme alignment. */
 
-       /* Logoets størrelse styres i CMS'et. */
-       .site-logo {
-           display: block;
-           width: auto;
-           height: var(--header-logo-height);
-           max-width: var(--header-logo-width);
-           object-fit: contain;
-       }
+        .header-inner :deep(.site-navigation .nav-list) {
+            justify-content: var(--header-align);
+        }
 
-       /* INDHOLD */
-       .site-main {
-           flex: 1;
-           width: 100%;
-           min-width: 0;
-       }
+    .site-brand {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 40px;
+        max-width: 100%;
+        color: var(--site-text);
+        text-decoration: none;
+        font-size: 28px;
+        font-weight: 700;
+        line-height: 1.1;
+    }
 
-       /* FOOTER */
-       .site-footer {
-           padding: var(--footer-spacing) 24px;
-           background: var(--footer-bg);
-           text-align: var(--footer-align);
-       }
+    /* Logoets størrelse styres i CMS'et. */
 
-           .site-footer p {
-               margin: 6px 0;
-           }
+    .site-logo {
+        display: block;
+        width: auto;
+        height: var(--header-logo-height);
+        max-width: var(--header-logo-width);
+        object-fit: contain;
+    }
 
-           .site-footer a {
-               color: inherit;
-               text-underline-offset: 3px;
-           }
+    /* Indhold */
 
-       /* SOCIALE MEDIER */
-       .footer-socials {
-           display: flex;
-           justify-content: var(--footer-justify);
-           align-items: center;
-           flex-wrap: wrap;
-           gap: 12px;
-           margin-top: 16px;
-       }
+    .site-main {
+        flex: 1;
+        width: 100%;
+        min-width: 0;
+    }
 
-           .footer-socials a {
-               display: inline-flex;
-               justify-content: center;
-               align-items: center;
-               width: var(--footer-icon-size);
-               height: var(--footer-icon-size);
-               border: 1px solid color-mix( in srgb, var(--site-text) 18%, transparent );
-               border-radius: 50%;
-               color: var(--site-text);
-               text-decoration: none;
-               transition: background .15s, transform .15s;
-           }
+    /* Footer */
 
-               .footer-socials a:hover {
-                   background: color-mix( in srgb, var(--site-text) 8%, transparent );
-                   transform: translateY(-2px);
-               }
+    .site-footer {
+        padding: var(--footer-spacing) 24px;
+        background: var(--footer-bg);
+        text-align: var(--footer-align);
+    }
 
-               .footer-socials a:focus-visible {
-                   outline: 2px solid var(--site-primary);
-                   outline-offset: 3px;
-               }
+        .site-footer p {
+            margin: 6px 0;
+        }
 
-           .footer-socials svg {
-               display: block;
-               width: var(--footer-icon-glyph);
-               height: var(--footer-icon-glyph);
-           }
+        .site-footer a {
+            color: inherit;
+            text-underline-offset: 3px;
+        }
 
-           .footer-socials a.footer-social--text {
-               width: auto;
-               min-width: var(--footer-icon-size);
-               padding: 0 12px;
-               border-radius: 20px;
-               font-size: 13px;
-           }
+    /* Sociale medier */
 
-       /* Knapper arver hjemmesidens skrifttype. */
-       .site-layout :deep( button:not(.unskinned) ) {
-           font-family: inherit;
-       }
+    .footer-socials {
+        display: flex;
+        justify-content: var(--footer-justify);
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 16px;
+    }
 
-       /* MOBIL */
-       @media (max-width: 600px) {
-           .header-inner {
-               padding-left: 16px;
-               padding-right: 16px;
-               min-height: 96px;
-           }
+        .footer-socials a {
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            width: var(--footer-icon-size);
+            height: var(--footer-icon-size);
+            border: 1px solid color-mix( in srgb, var(--site-text) 18%, transparent );
+            border-radius: 50%;
+            color: var(--site-text);
+            text-decoration: none;
+            transition: background .15s, transform .15s;
+        }
 
-           .site-brand {
-               font-size: 24px;
-           }
+            .footer-socials a:hover {
+                background: color-mix( in srgb, var(--site-text) 8%, transparent );
+                transform: translateY(-2px);
+            }
 
-           .site-logo {
-               max-width: min( var(--header-logo-width), calc(100vw - 32px) );
-               max-height: min( var(--header-logo-height), 72px );
-           }
-       }
+            .footer-socials a:focus-visible {
+                outline: 2px solid var(--site-primary);
+                outline-offset: 3px;
+            }
 
-       /* Tilgængelighed */
-       @media (prefers-reduced-motion: reduce) {
-           .footer-socials a {
-               transition: none;
-           }
-       }
+        .footer-socials svg {
+            display: block;
+            width: var(--footer-icon-glyph);
+            height: var(--footer-icon-glyph);
+        }
+
+        .footer-socials a.footer-social--text {
+            width: auto;
+            min-width: var(--footer-icon-size);
+            padding: 0 12px;
+            border-radius: 20px;
+            font-size: 13px;
+        }
+
+    /* Knapper arver hjemmesidens skrifttype. */
+
+    .site-layout :deep(button:not(.unskinned)) {
+        font-family: inherit;
+    }
+
+    /* Mobil */
+
+    @media (max-width: 600px) {
+        .header-inner {
+            padding-left: 16px;
+            padding-right: 16px;
+            min-height: 96px;
+        }
+
+        .site-brand {
+            font-size: 24px;
+        }
+
+        .site-logo {
+            max-width: min( var(--header-logo-width), calc(100vw - 32px) );
+            max-height: min( var(--header-logo-height), 72px );
+        }
+    }
+
+    /* Tilgængelighed */
+
+    @media (prefers-reduced-motion: reduce) {
+        .footer-socials a {
+            transition: none;
+        }
+    }
 </style>

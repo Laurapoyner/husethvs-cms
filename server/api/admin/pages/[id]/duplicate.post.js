@@ -21,7 +21,7 @@ function duplicateSlug(sourceSlug, number) {
 }
 
 export default defineEventHandler(async event => {
-    // Kun en administrator må duplikere sider.
+    // Kun en administrator mÃ¥ duplikere sider.
     await requireAdmin(event)
 
     const id = getRouterParam(event, 'id')
@@ -77,11 +77,11 @@ export default defineEventHandler(async event => {
             title,
             slug,
 
-            // Kopien må ikke blive offentlig automatisk.
+            // Kopien mÃ¥ ikke blive offentlig automatisk.
             status: 'draft',
             showInNavigation: false,
 
-            // Bevar moduler og deres rækkefølge.
+            // Bevar moduler og deres rÃ¦kkefÃ¸lge.
             sections: source.sections ?? [],
 
             // Bevar SEO og modulernes ALT-tekster.
@@ -91,7 +91,7 @@ export default defineEventHandler(async event => {
             },
             sectionSeo: source.sectionSeo ?? {},
 
-            // Kopien får sine egne datoer.
+            // Kopien fÃ¥r sine egne datoer.
             createdAt: now,
             updatedAt: now
         }
@@ -108,7 +108,7 @@ export default defineEventHandler(async event => {
         } catch (error) {
             // Hvis to kopier oprettes samtidigt,
             // kan et unikt databaseindeks opdage
-            // en dublet-URL. Prøv næste nummer.
+            // en dublet-URL. PrÃ¸v nÃ¦ste nummer.
             if (error?.code === 11000) {
                 continue
             }

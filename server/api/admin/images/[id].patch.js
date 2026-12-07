@@ -10,7 +10,7 @@ const fields = {
 }
 
 export default defineEventHandler(async event => {
-    // Kun administrator må ændre billedoplysninger.
+    // Kun administrator mÃ¥ Ã¦ndre billedoplysninger.
     await requireAdmin(event)
 
     const id = getRouterParam(event, 'id')
@@ -24,7 +24,7 @@ export default defineEventHandler(async event => {
 
     const body = await readBody(event)
 
-    // Tillad kun de tre felter og kontrollér tekstlængderne.
+    // Tillad kun de tre felter og kontrollÃ©r tekstlÃ¦ngderne.
     if (
         !body ||
         typeof body !== 'object' ||

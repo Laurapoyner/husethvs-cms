@@ -17,7 +17,7 @@ const LEGACY = {
     maxmem: 32 * 1024 * 1024
 }
 
-// Nye adgangskoder: stærkere scrypt-konfiguration
+// Nye adgangskoder: stÃ¦rkere scrypt-konfiguration
 const CURRENT = {
     N: 32768,
     r: 8,
@@ -27,8 +27,8 @@ const CURRENT = {
 
 const PREFIX = 'scrypt-v2'
 
-// Intern sikkerhedsgrænse mod ekstremt store requests.
-// Det tidligere krav om højst 200 tegn er fjernet.
+// Intern sikkerhedsgrÃ¦nse mod ekstremt store requests.
+// Det tidligere krav om hÃ¸jst 200 tegn er fjernet.
 const MAX_PASSWORD_BYTES = 4096
 
 export function passwordWithinTechnicalLimit(value) {
@@ -46,15 +46,15 @@ export function meetsNewPasswordRequirements(password) {
         // Mindst 15 tegn
         Array.from(password).length >= 15 &&
 
-        // Mindst ét stort bogstav, inkl. Æ, Ø og Å
+        // Mindst Ã©t stort bogstav, inkl. Ã†, Ã˜ og Ã…
         /\p{Lu}/u.test(password) &&
 
-        // Mindst ét specialtegn
+        // Mindst Ã©t specialtegn
         /[\p{P}\p{S}]/u.test(password)
     )
 }
 
-// Hash den nye adgangskode med et tilfældigt salt.
+// Hash den nye adgangskode med et tilfÃ¦ldigt salt.
 export async function hashPassword(password) {
     if (!meetsNewPasswordRequirements(password)) {
         throw new Error(
@@ -74,7 +74,7 @@ export async function hashPassword(password) {
     return `${PREFIX}$${CURRENT.N}$${CURRENT.r}$${CURRENT.p}$${salt}$${hash.toString('hex')}`
 }
 
-// Verificér både gamle og nye adgangskoder.
+// VerificÃ©r bÃ¥de gamle og nye adgangskoder.
 export async function verifyPassword(
     password,
     storedHash

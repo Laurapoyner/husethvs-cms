@@ -1,4 +1,3 @@
-
 <script setup>
     defineProps({
         title: {
@@ -12,20 +11,28 @@
         headingLevel: {
             type: String,
             default: 'h2',
-            validator: value => ['h1', 'h2', 'h3'].includes(value)
+            validator: value =>
+                ['h1', 'h2', 'h3'].includes(value)
         }
     })
 </script>
 
 <template>
     <section class="text-section">
+
         <component :is="headingLevel"
                    v-if="title"
                    class="section-heading">
+
             {{ title }}
+
         </component>
 
         <p>{{ text }}</p>
+
+        <!-- CTA-KNAP -->
+        <slot name="cta" />
+
     </section>
 </template>
 

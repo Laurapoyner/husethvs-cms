@@ -1,23 +1,41 @@
-
 <script setup>
     import PositionedImage from '~/components/shared/PositionedImage.vue'
 
     defineProps({
-        title: { type: String, default: 'HUSET Men & Women' },
-        description: { type: String, default: '' },
+        title: {
+            type: String,
+            default: 'HUSET Men & Women'
+        },
+        description: {
+            type: String,
+            default: ''
+        },
         headingLevel: {
             type: String,
             default: 'h1',
-            validator: value => ['h1', 'h2', 'h3'].includes(value)
+            validator: value =>
+                ['h1', 'h2', 'h3'].includes(value)
         },
-        image: { type: String, default: '' },
-        imageAlt: { type: String, default: '' },
+        image: {
+            type: String,
+            default: ''
+        },
+        imageAlt: {
+            type: String,
+            default: ''
+        },
         imageSettings: {
             type: Object,
             default: () => ({})
         },
-        editable: { type: Boolean, default: false },
-        device: { type: String, default: 'auto' }
+        editable: {
+            type: Boolean,
+            default: false
+        },
+        device: {
+            type: String,
+            default: 'auto'
+        }
     })
 
     const emit = defineEmits([
@@ -29,6 +47,7 @@
 <template>
     <section class="hero"
              :class="{ 'hero--mobile': device === 'mobile' }">
+
         <PositionedImage v-if="image"
                          :src="image"
                          :alt="imageAlt"
@@ -43,14 +62,26 @@
         <div class="hero-overlay"></div>
 
         <div class="hero-content">
+
             <component :is="headingLevel"
                        v-if="title"
                        class="hero-heading">
+
                 {{ title }}
+
             </component>
 
-            <p v-if="description">{{ description }}</p>
+            <p v-if="description">
+
+                {{ description }}
+
+            </p>
+
+            <!-- CTA-KNAP -->
+            <slot name="cta" />
+
         </div>
+
     </section>
 </template>
 
@@ -88,9 +119,11 @@
     .hero-heading {
         font-size: clamp(2rem, 5vw, 4rem);
         font-weight: 700;
+        color: inherit;
     }
 
     .hero p {
+        color: inherit;
         font-size: 1.2rem;
     }
 

@@ -8,7 +8,13 @@
         onMounted,
         nextTick
     } from 'vue'
+
     import AdminImagePicker from '~/components/admin/media/ImagePicker.vue'
+
+    import {
+        siteFontOptions,
+        siteFontChoices
+    } from '#shared/siteFonts.js'
 
     definePageMeta({
         layout: 'admin',
@@ -123,16 +129,11 @@
         if (value === 'success') scrollToSection()
     })
 
-    const fontPreview = computed(() => {
-        const fonts = {
-            system: 'Arial, Helvetica, sans-serif',
-            modern: 'Inter, Arial, sans-serif',
-            classic: 'Georgia, Times New Roman, serif'
-        }
-
-        return fonts[settings.typography.fontFamily] ??
-            fonts.system
-    })
+    // Skrifttype til forhåndsvisning.
+    const fontPreview = computed(() =>
+        siteFontOptions[settings.typography.fontFamily] ??
+        siteFontOptions.system
+    )
 
     const footerOptions = [
         { key: 'showAddress', label: 'Vis adresse' },
@@ -249,19 +250,11 @@
 
 <template>
     <section class="settings-page">
-        <header class="settings-header">
-            <div>
-                <h1>Hjemmesideindstillinger</h1>
-                <p>
-                    Administrer logo, farver, typografi,
-                    header og footer.
-                </p>
-            </div>
 
-            <NuxtLink to="/admin/pages" class="back-link">
-                Tilbage til Sider
-            </NuxtLink>
-        </header>
+        <MoleculesAdminPageHeader title="Hjemmesideindstillinger"
+                                  description="Administrer logo, farver, typografi, header og footer."
+                                  back-to="/admin"
+                                  back-label="Gå tilbage" />
 
         <p v-if="status === 'pending'">
             Henter indstillinger...
@@ -269,7 +262,9 @@
 
         <MoleculesAlertMessage v-else-if="error"
                                variant="error">
+
             Indstillingerne kunne ikke hentes.
+
         </MoleculesAlertMessage>
 
         <form v-else
@@ -278,76 +273,119 @@
               @submit.prevent="saveSettings">
 
             <!-- HEADER -->
-            <section id="header" class="settings-card">
-                <h2>Header</h2>
-
-                <p class="card-description">
-                    Headeren vises øverst på alle sider.
-                </p>
+            <MoleculesAdminCard id="header"
+                                class="settings-card"
+                                title="Header"
+                                description="Headeren vises øverst på alle sider.">
 
                 <MoleculesFormField id="site-name"
                                     label="Hjemmesidens navn"
                                     required
                                     v-slot="{ id }">
+
                     <AtomsBaseInput :id="id"
                                     v-model="settings.siteName"
                                     maxlength="101"
                                     placeholder="HUSET" />
+
                 </MoleculesFormField>
 
+                <!-- LOGO OG FAVICON -->
                 <div class="branding-grid">
+
                     <div class="branding-field">
-                        <h3>Logo</h3>
-                        <AdminImagePicker v-model="settings.logoUrl" />
+
+                        <div class="branding-heading">
+
+                            <h3>Logo</h3>
+
+                            <p class="field-description">
+                                Hjemmesidens logo.
+                            </p>
+
+                        </div>
+
+                        <AdminImagePicker v-model="settings.logoUrl"
+                                          aligned-preview />
+
                     </div>
 
                     <div class="branding-field">
-                        <h3>Favicon</h3>
-                        <p class="field-description">
-                            Brug helst et kvadratisk billede,
-                            f.eks. 512 × 512 pixels.
-                        </p>
-                        <AdminImagePicker v-model="settings.faviconUrl" />
+
+                        <div class="branding-heading">
+
+                            <h3>Favicon</h3>
+
+                            <p class="field-description">
+                                Brug helst et kvadratisk billede,
+                                f.eks. 512 × 512 pixels.
+                            </p>
+
+                        </div>
+
+                        <AdminImagePicker v-model="settings.faviconUrl"
+                                          aligned-preview />
+
                     </div>
+
                 </div>
 
-                <h3 class="subheading">Headerens udseende</h3>
+                <h3 class="subheading">
+                    Headerens udseende
+                </h3>
 
                 <div class="design-fields">
-                    <label class="field">
-                        Placering af logo og navigation
-                        <select v-model="settings.headerStyle.alignment">
-                            <option value="left">Venstre</option>
-                            <option value="center">Centreret</option>
-                            <option value="right">Højre</option>
-                        </select>
-                    </label>
 
-                    <label class="field">
-                        Afstand over og under indhold
-                        <select v-model="settings.headerStyle.spacing">
-                            <option value="compact">Lille</option>
-                            <option value="normal">Normal</option>
-                            <option value="spacious">Stor</option>
-                        </select>
-                    </label>
+                    <MoleculesFormField id="header-alignment"
+                                        label="Placering af logo og navigation">
 
-                    <label class="field">
-                        Logostørrelse
-                        <select v-model="settings.headerStyle.logoSize">
-                            <option value="small">Lille</option>
-                            <option value="normal">Normal</option>
-                            <option value="large">Stor</option>
-                        </select>
-                    </label>
+                        <AtomsBaseSelect id="header-alignment"
+                                         v-model="settings.headerStyle.alignment"
+                                         :options="[
+                                { value: 'left', label: 'Venstre' },
+                                { value: 'center', label: 'Centreret' },
+                                { value: 'right', label: 'Højre' }
+                            ]" />
+
+                    </MoleculesFormField>
+
+                    <MoleculesFormField id="header-spacing"
+                                        label="Afstand over og under indhold">
+
+                        <AtomsBaseSelect id="header-spacing"
+                                         v-model="settings.headerStyle.spacing"
+                                         :options="[
+                                { value: 'compact', label: 'Lille' },
+                                { value: 'normal', label: 'Normal' },
+                                { value: 'spacious', label: 'Stor' }
+                            ]" />
+
+                    </MoleculesFormField>
+
+                    <MoleculesFormField id="header-logo-size"
+                                        label="Logostørrelse">
+
+                        <AtomsBaseSelect id="header-logo-size"
+                                         v-model="settings.headerStyle.logoSize"
+                                         :options="[
+                                { value: 'small', label: 'Lille' },
+                                { value: 'normal', label: 'Normal' },
+                                { value: 'large', label: 'Stor' }
+                            ]" />
+
+                    </MoleculesFormField>
+
                 </div>
 
                 <div class="background-control">
+
                     <label class="footer-option">
-                        <input type="checkbox"
-                               :checked="Boolean(settings.headerStyle.backgroundColor)"
-                               @change="useCustomBackground('headerStyle', $event.target.checked)" />
+
+                        <AtomsBaseCheckbox :model-value="Boolean(settings.headerStyle.backgroundColor)"
+                                           @update:model-value="useCustomBackground('headerStyle', $event)" />
+
                         Brug egen baggrundsfarve
+
                     </label>
 
                     <input v-if="settings.headerStyle.backgroundColor"
@@ -355,69 +393,98 @@
                            type="color"
                            aria-label="Headerens baggrundsfarve"
                            class="color-picker" />
+
                 </div>
-            </section>
+
+            </MoleculesAdminCard>
 
             <!-- FOOTER -->
-            <section id="footer" class="settings-card">
-                <h2>Footer</h2>
+            <MoleculesAdminCard id="footer"
+                                class="settings-card"
+                                title="Footer">
 
                 <p class="card-description">
                     Vælg oplysninger og udseende nederst på alle sider.
                     Oplysningerne hentes fra Virksomhedsdata og SEO.
+
                     <NuxtLink to="/admin/structured-data"
                               class="settings-link">
+
                         Rediger virksomhedsoplysninger
+
                     </NuxtLink>
                 </p>
 
                 <div class="footer-options">
+
                     <label v-for="option in footerOptions"
                            :key="option.key"
                            class="footer-option">
-                        <input v-model="settings.footer[option.key]"
-                               type="checkbox" />
+
+                        <AtomsBaseCheckbox v-model="settings.footer[option.key]" />
+
                         <span>{{ option.label }}</span>
+
                     </label>
+
                 </div>
 
-                <h3 class="subheading">Footerens udseende</h3>
+                <h3 class="subheading">
+                    Footerens udseende
+                </h3>
 
                 <div class="design-fields">
-                    <label class="field">
-                        Tekstplacering
-                        <select v-model="settings.footerStyle.alignment">
-                            <option value="left">Venstre</option>
-                            <option value="center">Centreret</option>
-                            <option value="right">Højre</option>
-                        </select>
-                    </label>
 
-                    <label class="field">
-                        Afstand over og under indhold
-                        <select v-model="settings.footerStyle.spacing">
-                            <option value="compact">Lille</option>
-                            <option value="normal">Normal</option>
-                            <option value="spacious">Stor</option>
-                        </select>
-                    </label>
+                    <MoleculesFormField id="footer-alignment"
+                                        label="Tekstplacering">
 
-                    <label class="field">
-                        Størrelse på sociale ikoner
-                        <select v-model="settings.footerStyle.iconSize">
-                            <option value="small">Lille</option>
-                            <option value="normal">Normal</option>
-                            <option value="large">Stor</option>
-                        </select>
-                    </label>
+                        <AtomsBaseSelect id="footer-alignment"
+                                         v-model="settings.footerStyle.alignment"
+                                         :options="[
+                                { value: 'left', label: 'Venstre' },
+                                { value: 'center', label: 'Centreret' },
+                                { value: 'right', label: 'Højre' }
+                            ]" />
+
+                    </MoleculesFormField>
+
+                    <MoleculesFormField id="footer-spacing"
+                                        label="Afstand over og under indhold">
+
+                        <AtomsBaseSelect id="footer-spacing"
+                                         v-model="settings.footerStyle.spacing"
+                                         :options="[
+                                { value: 'compact', label: 'Lille' },
+                                { value: 'normal', label: 'Normal' },
+                                { value: 'spacious', label: 'Stor' }
+                            ]" />
+
+                    </MoleculesFormField>
+
+                    <MoleculesFormField id="footer-icon-size"
+                                        label="Størrelse på sociale ikoner">
+
+                        <AtomsBaseSelect id="footer-icon-size"
+                                         v-model="settings.footerStyle.iconSize"
+                                         :options="[
+                                { value: 'small', label: 'Lille' },
+                                { value: 'normal', label: 'Normal' },
+                                { value: 'large', label: 'Stor' }
+                            ]" />
+
+                    </MoleculesFormField>
+
                 </div>
 
                 <div class="background-control">
+
                     <label class="footer-option">
-                        <input type="checkbox"
-                               :checked="Boolean(settings.footerStyle.backgroundColor)"
-                               @change="useCustomBackground('footerStyle', $event.target.checked)" />
+
+                        <AtomsBaseCheckbox :model-value="Boolean(settings.footerStyle.backgroundColor)"
+                                           @update:model-value="useCustomBackground('footerStyle', $event)" />
+
                         Brug egen baggrundsfarve
+
                     </label>
 
                     <input v-if="settings.footerStyle.backgroundColor"
@@ -425,66 +492,48 @@
                            type="color"
                            aria-label="Footerens baggrundsfarve"
                            class="color-picker" />
+
                 </div>
-            </section>
+
+            </MoleculesAdminCard>
 
             <!-- FARVER -->
-            <section class="settings-card">
-                <h2>Standardfarver</h2>
-
-                <p class="card-description">
-                    Standardfarver bruges på hjemmesiden.
-                    Moduler med egne farver beholder deres design.
-                </p>
+            <MoleculesAdminCard title="Standardfarver"
+                                description="Standardfarver bruges på hjemmesiden. Moduler med egne farver beholder deres design.">
 
                 <div class="colors-grid">
-                    <div v-for="field in fields"
-                         :key="field.key"
-                         class="color-field">
-                        <label :for="`color-${field.key}`">
-                            {{ field.label }}
-                        </label>
 
-                        <div class="color-controls">
-                            <input :id="`color-${field.key}`"
-                                   v-model="settings.colors[field.key]"
-                                   type="color"
-                                   class="color-picker" />
+                    <MoleculesColorField v-for="field in fields"
+                                         :key="field.key"
+                                         :id="`color-${field.key}`"
+                                         :label="field.label"
+                                         v-model="settings.colors[field.key]" />
 
-                            <input v-model="settings.colors[field.key]"
-                                   type="text"
-                                   maxlength="7"
-                                   class="hex-input"
-                                   :aria-label="`${field.label} i HEX`" />
-                        </div>
-                    </div>
                 </div>
-            </section>
+
+            </MoleculesAdminCard>
 
             <!-- TYPOGRAFI -->
-            <section class="settings-card">
-                <h2>Typografi</h2>
+            <MoleculesAdminCard title="Typografi"
+                                description="Vælg hjemmesidens standardskrifttype.">
 
-                <p class="card-description">
-                    Vælg hjemmesidens standardskrifttype.
-                </p>
+                <div class="font-field">
 
-                <label for="site-font" class="field-label">
-                    Skrifttype
-                </label>
+                    <MoleculesFormField id="site-font"
+                                        label="Skrifttype">
 
-                <select id="site-font"
-                        v-model="settings.typography.fontFamily"
-                        class="font-select">
-                    <option value="system">Standard – Arial</option>
-                    <option value="modern">Moderne – Inter/Arial</option>
-                    <option value="classic">Klassisk – Georgia</option>
-                </select>
-            </section>
+                        <AtomsBaseSelect id="site-font"
+                                         v-model="settings.typography.fontFamily"
+                                         :options="siteFontChoices" />
+
+                    </MoleculesFormField>
+
+                </div>
+
+            </MoleculesAdminCard>
 
             <!-- FORHÅNDSVISNING -->
-            <section class="settings-card">
-                <h2>Forhåndsvisning</h2>
+            <MoleculesAdminCard title="Forhåndsvisning">
 
                 <div class="design-preview"
                      :style="{
@@ -492,6 +541,7 @@
                          color: settings.colors.text,
                          fontFamily: fontPreview
                      }">
+
                     <div class="preview-header"
                          :style="{
                              backgroundColor:
@@ -513,6 +563,7 @@
                                  spacious: '32px'
                              }[settings.headerStyle.spacing]
                          }">
+
                         <img v-if="settings.logoUrl"
                              :src="settings.logoUrl"
                              alt="Logo"
@@ -525,21 +576,31 @@
                                  }[settings.headerStyle.logoSize]
                              }" />
 
-                        <strong v-else>{{ settings.siteName }}</strong>
+                        <strong v-else>
+                            {{ settings.siteName }}
+                        </strong>
+
                         <span>Forside　Om os　Kontakt</span>
+
                     </div>
 
                     <div class="preview-content">
+
                         <h3>Velkommen til HUSET</h3>
+
                         <p>
                             Eksempel på hjemmesidens standarddesign.
                         </p>
+
                         <span class="preview-button"
                               :style="{
                                   backgroundColor: settings.colors.primary
                               }">
+
                             Eksempel på knap
+
                         </span>
+
                     </div>
 
                     <div class="preview-footer"
@@ -559,34 +620,40 @@
                                  spacious: '48px'
                              }[settings.footerStyle.spacing]
                          }">
+
                         © HUSET
-                        <p>Eksempel på footerens udseende</p>
+
+                        <p>
+                            Eksempel på footerens udseende
+                        </p>
+
                     </div>
+
                 </div>
-            </section>
 
-            <MoleculesAlertMessage v-if="errorMessage"
-                                   variant="error">
-                {{ errorMessage }}
-            </MoleculesAlertMessage>
+            </MoleculesAdminCard>
 
-            <MoleculesAlertMessage v-if="successMessage"
-                                   variant="success">
-                {{ successMessage }}
-            </MoleculesAlertMessage>
+            <!-- GEMMEHANDLINGER -->
+            <MoleculesAdminFormActions :saving="isSaving"
+                                       :disabled="!hasChanges"
+                                       :dirty="hasChanges"
+                                       :saved="!!successMessage"
+                                       sticky>
 
-            <div class="form-actions">
-                <AtomsBaseButton type="submit"
-                                 variant="primary"
-                                 :disabled="isSaving">
-                    {{ isSaving ? 'Gemmer...' : 'Gem hjemmesideindstillinger' }}
-                </AtomsBaseButton>
+                <template v-if="errorMessage" #feedback>
 
-                <span v-if="hasChanges" class="unsaved-label">
-                    Du har ugemte ændringer
-                </span>
-            </div>
+                    <MoleculesAlertMessage variant="error">
+
+                        {{ errorMessage }}
+
+                    </MoleculesAlertMessage>
+
+                </template>
+
+            </MoleculesAdminFormActions>
+
         </form>
+
     </section>
 </template>
 
@@ -597,36 +664,6 @@
         padding-bottom: 48px;
     }
 
-    .settings-header {
-        display: flex;
-        align-items: flex-start;
-        justify-content: space-between;
-        flex-wrap: wrap;
-        gap: 20px;
-        margin-bottom: 28px;
-    }
-
-        .settings-header h1 {
-            margin-bottom: 8px;
-        }
-
-        .settings-header p,
-        .card-description,
-        .field-description {
-            color: var(--ui-muted, #666);
-        }
-
-    .back-link,
-    .settings-link {
-        color: var(--ui-text, #222);
-        text-decoration: underline;
-    }
-
-    .settings-link {
-        display: inline-block;
-        margin-left: 4px;
-    }
-
     .settings-form {
         display: flex;
         flex-direction: column;
@@ -634,45 +671,60 @@
     }
 
     .settings-card {
-        padding: 24px;
-        background: var(--ui-surface, white);
-        border: 1px solid var(--ui-border, #ddd);
-        border-radius: 16px;
         scroll-margin-top: 24px;
     }
 
-        .settings-card h2 {
-            margin-bottom: 8px;
-        }
-
     .card-description {
-        margin-bottom: 24px;
+        margin: 0 0 24px;
+        color: var(--huset-muted, #72706a);
+        line-height: 1.5;
+        font-size: 13px;
+    }
+
+    .settings-link {
+        display: inline-block;
+        margin-left: 4px;
+        color: var(--huset-text, #191919);
+        text-decoration: underline;
+    }
+
+    /* Logo og favicon */
+
+    .branding-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: 24px;
+        row-gap: 12px;
+        margin-top: 24px;
+    }
+
+    .branding-field {
+        display: grid;
+        grid-row: span 2;
+        grid-template-rows: subgrid;
+        min-width: 0;
+    }
+
+    .branding-heading h3 {
+        margin: 0 0 8px;
+        font-size: 16px;
+    }
+
+    .branding-heading p {
+        margin: 0;
+    }
+
+    .field-description {
+        color: var(--huset-muted, #72706a);
+        font-size: 13px;
         line-height: 1.5;
     }
 
-    .branding-grid,
     .colors-grid,
     .design-fields {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 24px;
-        margin-top: 24px;
-    }
-
-    .branding-field,
-    .color-field,
-    .field {
-        min-width: 0;
-    }
-
-        .branding-field h3 {
-            font-size: 16px;
-            margin-bottom: 12px;
-        }
-
-    .field-description {
-        font-size: 13px;
-        line-height: 1.5;
     }
 
     .footer-options {
@@ -688,36 +740,10 @@
         cursor: pointer;
     }
 
-        .footer-option input {
-            width: 18px;
-            height: 18px;
-        }
-
     .subheading {
         margin: 28px 0 12px;
         font-size: 16px;
     }
-
-    .field {
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-        font-size: 14px;
-        font-weight: 600;
-    }
-
-        .field select,
-        .font-select {
-            width: 100%;
-            min-height: 46px;
-            padding: 10px 12px;
-            border: 1px solid var(--ui-border, #ddd);
-            border-radius: 8px;
-            background: white;
-            color: #222;
-            font: inherit;
-            font-weight: 400;
-        }
 
     .background-control {
         display: flex;
@@ -727,44 +753,21 @@
         margin-top: 24px;
     }
 
-    .color-controls {
-        display: flex;
-        gap: 12px;
-        align-items: center;
-    }
-
-    .color-field label,
-    .field-label {
-        display: block;
-        margin-bottom: 8px;
-        font-weight: 600;
-    }
-
     .color-picker {
         width: 52px;
         height: 46px;
         padding: 3px;
         cursor: pointer;
         background: white;
-        border: 1px solid #ddd;
-        border-radius: 8px;
+        border: 1px solid var(--huset-border, #dedbd3);
+        border-radius: var(--huset-radius-control, 14px);
     }
 
-    .hex-input {
-        width: 100%;
-        max-width: 160px;
-        min-height: 46px;
-        padding: 10px 12px;
-        border: 1px solid var(--ui-border, #ddd);
-        border-radius: 8px;
-        background: white;
-        color: #222;
-        font: inherit;
-    }
-
-    .font-select {
+    .font-field {
         max-width: 380px;
     }
+
+    /* Forhåndsvisning */
 
     .design-preview {
         overflow: hidden;
@@ -822,17 +825,7 @@
             margin: 6px 0;
         }
 
-    .form-actions {
-        display: flex;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 16px;
-    }
-
-    .unsaved-label {
-        color: #745600;
-        font-size: 13px;
-    }
+    /* Responsivt layout */
 
     @media (max-width: 700px) {
         .branding-grid,
@@ -842,8 +835,14 @@
             grid-template-columns: 1fr;
         }
 
-        .settings-card {
-            padding: 16px;
+        .branding-grid {
+            row-gap: 24px;
+        }
+
+        .branding-field {
+            grid-row: auto;
+            grid-template-rows: auto auto;
+            row-gap: 12px;
         }
     }
 </style>

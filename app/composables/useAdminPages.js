@@ -118,7 +118,8 @@ export function useAdminPageCreate() {
         isSaving.value = true
 
         try {
-            await $fetch('/api/admin/pages', {
+            // Opret siden og gem svaret fra API'et
+            const response = await $fetch('/api/admin/pages', {
                 method: 'POST',
                 body: {
                     title: title.value.trim(),
@@ -126,7 +127,9 @@ export function useAdminPageCreate() {
                 }
             })
 
-            await navigateTo('/admin/pages')
+            // Åbn editoren for den nyoprettede side
+            await navigateTo(`/admin/pages/${response.id}`)
+
         } catch (error) {
             errorMessage.value =
                 getPageRequestError(error, 'oprettes')

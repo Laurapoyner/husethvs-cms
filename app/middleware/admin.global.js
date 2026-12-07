@@ -1,13 +1,13 @@
 
 
 export default defineNuxtRouteMiddleware(async (to) => {
-    // Undgå at kontrollere adgangen igen,
+    // UndgÃ¥ at kontrollere adgangen igen,
     // mens Nuxt allerede viser en fejlside.
     if (useError().value) return
 
     const path = to.path
 
-    // Kontrollér kun administratorområdet.
+    // KontrollÃ©r kun administratoromrÃ¥det.
     const isAdminPath =
         path === '/admin' ||
         path.startsWith('/admin/')
@@ -30,7 +30,7 @@ export default defineNuxtRouteMiddleware(async (to) => {
 
     await fetch()
 
-    // Administratoren må fortsætte.
+    // Administratoren mÃ¥ fortsÃ¦tte.
     if (
         loggedIn.value &&
         user.value?.role === 'admin'

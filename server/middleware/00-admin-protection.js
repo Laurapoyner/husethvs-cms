@@ -13,7 +13,7 @@ export default defineEventHandler(async (event) => {
 
     if (!isAdminApi) return
 
-    // Beskyttede API-svar må ikke caches.
+    // Beskyttede API-svar mÃ¥ ikke caches.
     setResponseHeader(
         event,
         'Cache-Control',
@@ -31,7 +31,7 @@ export default defineEventHandler(async (event) => {
         )
 
         // Manglende login eller rettigheder
-        // skal ikke afsløre, om API'et findes.
+        // skal ikke afslÃ¸re, om API'et findes.
         if (status === 401 || status === 403) {
             throw createError({
                 statusCode: 404,

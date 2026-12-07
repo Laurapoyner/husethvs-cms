@@ -5,7 +5,7 @@ import { requireAdmin } from '../../utils/requireAdmin.js'
 const RETENTION_DAYS = 30
 
 export default defineEventHandler(async event => {
-    // Kun administrator må se loginhistorikken.
+    // Kun administrator mÃ¥ se loginhistorikken.
     await requireAdmin(event)
 
     setResponseHeader(
@@ -26,7 +26,7 @@ export default defineEventHandler(async event => {
         RETENTION_DAYS * 24 * 60 * 60 * 1000
     )
 
-    // Fælles opdeling til ældre logs,
+    // FÃ¦lles opdeling til Ã¦ldre logs,
     // som ikke havde et korrekt interval.
     const quarterHour = {
         $dateTrunc: {
@@ -74,7 +74,7 @@ export default defineEventHandler(async event => {
                             {
                                 $cond: [
                                     // Gamle logs uden IP:
-                                    // gruppér efter kvarter.
+                                    // gruppÃ©r efter kvarter.
                                     {
                                         $eq: [
                                             {
@@ -117,7 +117,7 @@ export default defineEventHandler(async event => {
                 }
             },
 
-            // Først samles forsøg pr. e-mail.
+            // FÃ¸rst samles forsÃ¸g pr. e-mail.
             {
                 $group: {
                     _id: {

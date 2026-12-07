@@ -33,8 +33,8 @@ export default defineEventHandler(async event => {
         })
     }
 
-    // Undersøg faktisk brug i databasen.
-    // Kan ikke omgås ved et direkte DELETE-request.
+    // UndersÃ¸g faktisk brug i databasen.
+    // Kan ikke omgÃ¥s ved et direkte DELETE-request.
     const url = `/api/images/${id.toLowerCase()}`
 
     const usage = await getMediaUsage(db, [url])
@@ -48,7 +48,7 @@ export default defineEventHandler(async event => {
         throw createError({
             statusCode: 409,
             statusMessage:
-                'Billedet bruges offentligt. Udskift det først.',
+                'Billedet bruges offentligt. Udskift det fÃ¸rst.',
             data: {
                 usage: publicRefs
             }

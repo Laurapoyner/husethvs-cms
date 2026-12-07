@@ -195,19 +195,10 @@
 
 <template>
     <div class="business-page">
-        <header class="page-header">
-            <div>
-                <h1>Virksomhedsdata og SEO</h1>
-                <p>
-                    Globale virksomhedsoplysninger til
-                    Schema.org og søgemaskiner.
-                </p>
-            </div>
-
-            <NuxtLink to="/admin/settings">
-                Hjemmesideindstillinger
-            </NuxtLink>
-        </header>
+        <MoleculesAdminPageHeader title="Virksomhedsdata og SEO"
+                                  description="Globale virksomhedsoplysninger til søgemaskiner."
+                                  back-to="/admin/"
+                                  back-label="Gå tilbage" />
 
         <p v-if="status === 'pending'">
             Henter virksomhedsoplysninger...
@@ -221,197 +212,221 @@
         <form v-else
               class="form"
               @submit.prevent="save">
+
             <!-- AKTIVERING -->
-            <section class="card">
-                <h2>Aktivering</h2>
+            <MoleculesAdminCard title="Aktivering">
 
-                <label class="checkbox-line">
-                    <input v-model="settings.enabled"
-                           type="checkbox" />
-                    Aktivér strukturerede virksomhedsdata
-                </label>
+                <div class="card-fields">
+                    <label class="checkbox-line">
+                        <AtomsBaseCheckbox v-model="settings.enabled" />
 
-                <p class="help">
-                    Når funktionen er aktiv, tilføjes
-                    JSON-LD automatisk til offentlige sider.
-                </p>
-            </section>
-
-            <!-- VIRKSOMHEDSOPLYSNINGER -->
-            <section class="card">
-                <h2>Virksomhedsoplysninger</h2>
-
-                <div class="field">
-                    <label for="business-type">
-                        Virksomhedstype
+                        Aktivér strukturerede virksomhedsdata
                     </label>
-
-                    <select id="business-type"
-                            v-model="settings.businessType">
-                        <option v-for="type in types"
-                                :key="type.value"
-                                :value="type.value">
-                            {{ type.label }}
-                        </option>
-                    </select>
-                </div>
-
-                <div class="field">
-                    <label for="business-name">
-                        Virksomhedens navn
-                    </label>
-
-                    <input id="business-name"
-                           v-model="settings.name"
-                           maxlength="150"
-                           placeholder="HUSET" />
-                </div>
-
-                <div class="field">
-                    <label for="business-description">
-                        Virksomhedsbeskrivelse
-                    </label>
-
-                    <textarea id="business-description"
-                              v-model="settings.description"
-                              maxlength="1000"
-                              rows="4"
-                              placeholder="Fortæl kort om virksomheden" />
-                </div>
-            </section>
-
-            <!-- ADRESSE -->
-            <section class="card">
-                <h2>Adresse og kontakt</h2>
-
-                <div class="field">
-                    <label for="street">Adresse</label>
-
-                    <input id="street"
-                           v-model="settings.streetAddress"
-                           maxlength="250" />
-                </div>
-
-                <div class="field-grid">
-                    <div class="field">
-                        <label for="postal">Postnummer</label>
-
-                        <input id="postal"
-                               v-model="settings.postalCode"
-                               maxlength="30" />
-                    </div>
-
-                    <div class="field">
-                        <label for="city">By</label>
-
-                        <input id="city"
-                               v-model="settings.city"
-                               maxlength="100" />
-                    </div>
-                </div>
-
-                <div class="field">
-                    <label for="country">Landekode</label>
-
-                    <input id="country"
-                           v-model="settings.country"
-                           maxlength="2"
-                           placeholder="DK" />
 
                     <p class="help">
-                        Brug to bogstaver, f.eks. DK.
+                        Når funktionen er aktiv, tilføjes
+                        JSON-LD automatisk til offentlige sider.
                     </p>
                 </div>
 
-                <div class="field-grid">
-                    <div class="field">
-                        <label for="phone">Telefon</label>
+            </MoleculesAdminCard>
 
-                        <input id="phone"
-                               v-model="settings.telephone"
-                               type="tel"
-                               maxlength="50" />
-                    </div>
+            <!-- VIRKSOMHEDSOPLYSNINGER -->
+            <MoleculesAdminCard title="Virksomhedsoplysninger">
 
-                    <div class="field">
-                        <label for="email">E-mail</label>
+                <div class="card-fields">
 
-                        <input id="email"
-                               v-model="settings.email"
-                               type="email"
-                               maxlength="254" />
-                    </div>
+                    <MoleculesFormField id="business-type"
+                                        label="Virksomhedstype">
+
+                        <AtomsBaseSelect id="business-type"
+                                         v-model="settings.businessType"
+                                         :options="types" />
+
+                    </MoleculesFormField>
+
+                    <MoleculesFormField id="business-name"
+                                        label="Virksomhedens navn">
+
+                        <AtomsBaseInput id="business-name"
+                                        v-model="settings.name"
+                                        maxlength="150"
+                                        placeholder="HUSET" />
+
+                    </MoleculesFormField>
+
+                    <MoleculesFormField id="business-description"
+                                        label="Virksomhedsbeskrivelse">
+
+                        <AtomsBaseTextarea id="business-description"
+                                           v-model="settings.description"
+                                           maxlength="1000"
+                                           rows="4"
+                                           placeholder="Fortæl kort om virksomheden" />
+
+                    </MoleculesFormField>
+
                 </div>
-            </section>
+
+            </MoleculesAdminCard>
+
+            <!-- ADRESSE -->
+            <MoleculesAdminCard title="Adresse og kontakt">
+
+                <div class="card-fields">
+
+                    <MoleculesFormField id="street"
+                                        label="Adresse">
+
+                        <AtomsBaseInput id="street"
+                                        v-model="settings.streetAddress"
+                                        maxlength="250" />
+
+                    </MoleculesFormField>
+
+                    <div class="field-grid">
+
+                        <MoleculesFormField id="postal"
+                                            label="Postnummer">
+
+                            <AtomsBaseInput id="postal"
+                                            v-model="settings.postalCode"
+                                            maxlength="30" />
+
+                        </MoleculesFormField>
+
+                        <MoleculesFormField id="city"
+                                            label="By">
+
+                            <AtomsBaseInput id="city"
+                                            v-model="settings.city"
+                                            maxlength="100" />
+
+                        </MoleculesFormField>
+
+                    </div>
+
+                    <MoleculesFormField id="country"
+                                        label="Landekode"
+                                        hint="Brug to bogstaver, f.eks. DK."
+                                        v-slot="{ id, describedBy }">
+
+                        <AtomsBaseInput :id="id"
+                                        v-model="settings.country"
+                                        maxlength="2"
+                                        placeholder="DK"
+                                        :aria-describedby="describedBy" />
+
+                    </MoleculesFormField>
+
+                    <div class="field-grid">
+
+                        <MoleculesFormField id="phone"
+                                            label="Telefon">
+
+                            <AtomsBaseInput id="phone"
+                                            v-model="settings.telephone"
+                                            type="tel"
+                                            maxlength="50" />
+
+                        </MoleculesFormField>
+
+                        <MoleculesFormField id="email"
+                                            label="E-mail">
+
+                            <AtomsBaseInput id="email"
+                                            v-model="settings.email"
+                                            type="email"
+                                            maxlength="254" />
+
+                        </MoleculesFormField>
+
+                    </div>
+
+                </div>
+
+            </MoleculesAdminCard>
 
             <!-- ÅBNINGSTIDER -->
-            <section class="card">
-                <h2>Åbningstider</h2>
-
-                <p class="help">
-                    Angiv de normale åbningstider.
-                    Særlige helligdage håndteres ikke her.
-                </p>
+            <MoleculesAdminCard title="Åbningstider"
+                                description="Angiv de normale åbningstider. Særlige helligdage håndteres ikke her.">
 
                 <div v-for="(day, index) in settings.openingHours"
                      :key="day.day"
                      class="day-row">
+
                     <strong>
                         {{ days[index].label }}
                     </strong>
 
                     <label class="checkbox-line">
-                        <input v-model="day.closed"
-                               type="checkbox" />
+
+                        <AtomsBaseCheckbox v-model="day.closed" />
+
                         Lukket
                     </label>
 
-                    <input v-model="day.opens"
-                           type="time"
-                           :disabled="day.closed"
-                           :aria-label="`Åbner ${days[index].label}`" />
+                    <AtomsBaseInput v-model="day.opens"
+                                    type="time"
+                                    :disabled="day.closed"
+                                    :aria-label="`Åbner ${days[index].label}`" />
 
-                    <span>til</span>
+                    <span class="time-separator">
+                        til
+                    </span>
 
-                    <input v-model="day.closes"
-                           type="time"
-                           :disabled="day.closed"
-                           :aria-label="`Lukker ${days[index].label}`" />
+                    <AtomsBaseInput v-model="day.closes"
+                                    type="time"
+                                    :disabled="day.closed"
+                                    :aria-label="`Lukker ${days[index].label}`" />
+
                 </div>
-            </section>
+
+            </MoleculesAdminCard>
 
             <!-- SOCIALE MEDIER -->
-            <section class="card">
-                <h2>Sociale medier</h2>
+            <MoleculesAdminCard title="Sociale medier">
 
                 <SocialProfilesEditor v-model="settings.socialProfiles" />
-            </section>
+
+            </MoleculesAdminCard>
 
             <!-- FEEDBACK -->
             <MoleculesAlertMessage v-if="errorMessage"
                                    variant="error">
+
                 {{ errorMessage }}
+
             </MoleculesAlertMessage>
 
             <MoleculesAlertMessage v-if="successMessage"
                                    variant="success">
+
                 {{ successMessage }}
+
             </MoleculesAlertMessage>
 
-            <div class="actions">
-                <AtomsBaseButton type="submit"
-                                 :disabled="isSaving || !hasChanges">
-                    {{
-                        isSaving
-                            ? 'Gemmer...'
-                            : 'Gem virksomhedsoplysninger'
-                    }}
-                </AtomsBaseButton>
+            <!-- GEMMEHANDLINGER -->
+            <!-- GEMMEHANDLINGER -->
+            <MoleculesAdminFormActions :saving="isSaving"
+                                       :disabled="!hasChanges"
+                                       :dirty="hasChanges"
+                                       :saved="!!successMessage"
+                                       sticky>
 
-                <span v-if="hasChanges" class="unsaved">
-                    Ugemte ændringer
-                </span>
-            </div>
+                <template v-if="errorMessage" #feedback>
+
+                    <MoleculesAlertMessage variant="error">
+
+                        {{ errorMessage }}
+
+                    </MoleculesAlertMessage>
+
+                </template>
+
+            </MoleculesAdminFormActions>
+
+
         </form>
     </div>
 </template>
@@ -423,76 +438,17 @@
         padding-bottom: 48px;
     }
 
-    .page-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: flex-start;
-        flex-wrap: wrap;
-        gap: 20px;
-        margin-bottom: 28px;
-    }
-
-        .page-header h1 {
-            margin: 0 0 8px;
-        }
-
-        .page-header p,
-        .help {
-            color: #72706a;
-        }
-
-        .page-header a {
-            color: #191919;
-            text-decoration: underline;
-        }
-
     .form {
         display: flex;
         flex-direction: column;
         gap: 20px;
     }
 
-    .card {
+    .card-fields {
         display: flex;
         flex-direction: column;
         gap: 18px;
-        padding: 24px;
-        background: white;
-        border: 1px solid #dedbd3;
-        border-radius: 18px;
     }
-
-        .card h2 {
-            margin: 0;
-            font-size: 20px;
-        }
-
-    .field {
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-        min-width: 0;
-    }
-
-        .field > label {
-            font-size: 13px;
-            font-weight: 600;
-        }
-
-        .field input,
-        .field select,
-        .field textarea,
-        .day-row input[type="time"] {
-            width: 100%;
-            min-height: 42px;
-            padding: 10px 12px;
-            background: white;
-            color: #191919;
-            border: 1px solid #dedbd3;
-            border-radius: 10px;
-            font: inherit;
-            box-sizing: border-box;
-        }
 
     .field-grid {
         display: grid;
@@ -502,6 +458,7 @@
 
     .help {
         margin: 0;
+        color: #72706a;
         font-size: 13px;
         line-height: 1.5;
     }
@@ -513,42 +470,21 @@
         font-size: 13px;
     }
 
-        .checkbox-line input {
-            width: 18px;
-            height: 18px;
-        }
-
     .day-row {
         display: grid;
-        grid-template-columns: 110px 85px 1fr 30px 1fr;
+        grid-template-columns: 110px 85px minmax(0, 1fr) 30px minmax(0, 1fr);
         align-items: center;
         gap: 12px;
         padding: 12px 0;
         border-top: 1px solid #eeece6;
     }
 
-        .day-row span {
-            text-align: center;
-            color: #72706a;
-        }
-
-    .actions {
-        display: flex;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 16px;
-    }
-
-    .unsaved {
-        color: #8a6418;
-        font-size: 13px;
+    .time-separator {
+        text-align: center;
+        color: #72706a;
     }
 
     @media (max-width: 700px) {
-        .card {
-            padding: 16px;
-        }
-
         .field-grid {
             grid-template-columns: 1fr;
         }
@@ -561,8 +497,8 @@
                 grid-column: 1 / -1;
             }
 
-            .day-row span {
-                display: none;
-            }
+        .time-separator {
+            display: none;
+        }
     }
 </style>
