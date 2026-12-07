@@ -1,34 +1,38 @@
-
 import { siteFontOptions as fontOptions } from '#shared/siteFonts.js'
 
 export { fontOptions }
 
 export const defaultSiteSettings = {
-    siteName: 'HUSET',
+    siteName: 'Min hjemmeside',
     logoUrl: '',
     faviconUrl: '',
+
     colors: {
         primary: '#242321',
         background: '#FFFFFF',
         text: '#222222',
         surface: '#F6F4EF'
     },
+
     typography: {
         fontFamily: 'system'
     },
+
     footer: {
         showAddress: true,
         showPhone: false,
         showEmail: false,
         showSocialLinks: false
     },
-    // Tom farve betyder: brug hjemmesidens standardfarve.
+
+    // En tom farve arver hjemmesidens standardfarve.
     headerStyle: {
         backgroundColor: '',
         alignment: 'center',
         spacing: 'normal',
         logoSize: 'normal'
     },
+
     footerStyle: {
         backgroundColor: '',
         alignment: 'center',
@@ -69,7 +73,7 @@ export function normalizeSiteSettings(value = {}) {
             )
         ),
 
-        // Kun kendte designfelter medtages.
+        // Medtager kun kendte designfelter.
         headerStyle: {
             backgroundColor:
                 value.headerStyle?.backgroundColor ?? '',

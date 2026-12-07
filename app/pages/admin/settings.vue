@@ -1,5 +1,4 @@
-﻿
-<script setup>
+﻿<script setup>
     import {
         reactive,
         ref,
@@ -24,7 +23,7 @@
     const route = useRoute()
 
     const defaults = {
-        siteName: 'HUSET',
+        siteName: 'Min hjemmeside',
         logoUrl: '',
         faviconUrl: '',
         colors: {
@@ -73,12 +72,13 @@
 
     let isLoadingSettings = false
 
+    // Indlæser hjemmesidens gemte indstillinger.
     watch(data, value => {
         if (!value) return
 
         isLoadingSettings = true
 
-        settings.siteName = value.siteName ?? 'HUSET'
+        settings.siteName = value.siteName ?? defaults.siteName
         settings.logoUrl = value.logoUrl ?? ''
         settings.faviconUrl = value.faviconUrl ?? ''
 
@@ -99,6 +99,7 @@
         isLoadingSettings = false
     }, { immediate: true })
 
+    // Registrerer ændringer i formularen.
     watch(settings, () => {
         if (isLoadingSettings) return
 
@@ -107,7 +108,7 @@
         errorMessage.value = ''
     }, { deep: true })
 
-    // Åbn den rigtige sektion fra Sider → Rediger.
+    // Åbner den valgte sektion via URL'ens hash.
     async function scrollToSection() {
         if (!import.meta.client || !route.hash) return
 
@@ -125,6 +126,7 @@
 
     onMounted(scrollToSection)
     watch(() => route.hash, scrollToSection)
+
     watch(status, value => {
         if (value === 'success') scrollToSection()
     })
@@ -133,6 +135,11 @@
     const fontPreview = computed(() =>
         siteFontOptions[settings.typography.fontFamily] ??
         siteFontOptions.system
+    )
+
+    // Hjemmesidens navn i forhåndsvisningen.
+    const previewSiteName = computed(() =>
+        settings.siteName.trim() || defaults.siteName
     )
 
     const footerOptions = [
@@ -149,6 +156,7 @@
         { key: 'surface', label: 'Sekundær baggrund' }
     ]
 
+    // Aktiverer eller deaktiverer individuelle baggrundsfarver.
     function useCustomBackground(area, enabled) {
         const colorKey = area === 'headerStyle'
             ? 'background'
@@ -159,6 +167,7 @@
             : ''
     }
 
+    // Validerer formularens indstillinger.
     function validate() {
         if (!settings.siteName.trim()) {
             return 'Skriv hjemmesidens navn.'
@@ -188,6 +197,7 @@
         return ''
     }
 
+    // Gemmer hjemmesidens indstillinger.
     async function saveSettings() {
         if (isSaving.value) return
 
@@ -286,7 +296,7 @@
                     <AtomsBaseInput :id="id"
                                     v-model="settings.siteName"
                                     maxlength="101"
-                                    placeholder="HUSET" />
+                                    placeholder="Hjemmesidens navn" />
 
                 </MoleculesFormField>
 
@@ -381,8 +391,12 @@
 
                     <label class="footer-option">
 
-                        <AtomsBaseCheckbox :model-value="Boolean(settings.headerStyle.backgroundColor)"
-                                           @update:model-value="useCustomBackground('headerStyle', $event)" />
+                        <AtomsBaseCheckbox :model-value="
+                                Boolean(settings.headerStyle.backgroundColor)
+                            "
+                                           @update:model-value="
+                                useCustomBackground('headerStyle', $event)
+                            " />
 
                         Brug egen baggrundsfarve
 
@@ -404,6 +418,7 @@
                                 title="Footer">
 
                 <p class="card-description">
+
                     Vælg oplysninger og udseende nederst på alle sider.
                     Oplysningerne hentes fra Virksomhedsdata og SEO.
 
@@ -413,6 +428,7 @@
                         Rediger virksomhedsoplysninger
 
                     </NuxtLink>
+
                 </p>
 
                 <div class="footer-options">
@@ -480,8 +496,12 @@
 
                     <label class="footer-option">
 
-                        <AtomsBaseCheckbox :model-value="Boolean(settings.footerStyle.backgroundColor)"
-                                           @update:model-value="useCustomBackground('footerStyle', $event)" />
+                        <AtomsBaseCheckbox :model-value="
+                                Boolean(settings.footerStyle.backgroundColor)
+                            "
+                                           @update:model-value="
+                                useCustomBackground('footerStyle', $event)
+                            " />
 
                         Brug egen baggrundsfarve
 
@@ -497,7 +517,7 @@
 
             </MoleculesAdminCard>
 
-            <!-- FARVER -->
+            <!-- STANDARD­FARVER -->
             <MoleculesAdminCard title="Standardfarver"
                                 description="Standardfarver bruges på hjemmesiden. Moduler med egne farver beholder deres design.">
 
@@ -569,15 +589,15 @@
                              alt="Logo"
                              class="preview-logo"
                              :style="{
-                                 maxWidth: {
-                                     small: '100px',
-                                     normal: '150px',
-                                     large: '200px'
-                                 }[settings.headerStyle.logoSize]
-                             }" />
+                                maxWidth: {
+                                    small: '100px',
+                                    normal: '150px',
+                                    large: '200px'
+                                }[settings.headerStyle.logoSize]
+                            }" />
 
                         <strong v-else>
-                            {{ settings.siteName }}
+                            {{ previewSiteName }}
                         </strong>
 
                         <span>Forside　Om os　Kontakt</span>
@@ -586,7 +606,9 @@
 
                     <div class="preview-content">
 
-                        <h3>Velkommen til HUSET</h3>
+                        <h3>
+                            Velkommen til {{ previewSiteName }}
+                        </h3>
 
                         <p>
                             Eksempel på hjemmesidens standarddesign.
@@ -621,7 +643,7 @@
                              }[settings.footerStyle.spacing]
                          }">
 
-                        © HUSET
+                        © {{ previewSiteName }}
 
                         <p>
                             Eksempel på footerens udseende
@@ -720,6 +742,8 @@
         line-height: 1.5;
     }
 
+    /* Formularfelter */
+
     .colors-grid,
     .design-fields {
         display: grid;
@@ -801,6 +825,7 @@
         .preview-content h3 {
             margin-bottom: 14px;
             font-size: 26px;
+            color: inherit;
         }
 
         .preview-content p {

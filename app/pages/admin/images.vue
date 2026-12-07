@@ -625,7 +625,7 @@
                                     <AtomsBaseInput id="image-title"
                                                     v-model="form.title"
                                                     maxlength="120"
-                                                    placeholder="F.eks. HUSET butik" />
+                                                    placeholder="F.eks. butikkens facade" />
 
                                 </MoleculesFormField>
 

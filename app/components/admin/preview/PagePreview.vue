@@ -1,5 +1,4 @@
-﻿
-<script setup>
+﻿<script setup>
     import { ref, computed } from 'vue'
     import Draggable from 'vuedraggable'
 
@@ -25,7 +24,7 @@
 
     const device = ref('desktop')
 
-    // Hjemmesidens globale typografi.
+    // Hjemmesidens globale designindstillinger.
     const { data: siteSettings } = await useFetch(
         '/api/site-settings'
     )
@@ -35,11 +34,26 @@
         ?? fonts.system
     )
 
-    // Anvender hjemmesidens skrifttype i forhåndsvisningen.
-    const previewStyles = computed(() => ({
-        '--site-font': previewFont.value,
-        fontFamily: previewFont.value
-    }))
+    // Anvender hjemmesidens farver og skrifttype.
+    const previewStyles = computed(() => {
+        const colors = siteSettings.value?.colors ?? {}
+
+        return {
+            '--site-primary':
+                colors.primary ?? '#242321',
+
+            '--site-background':
+                colors.background ?? '#FFFFFF',
+
+            '--site-text':
+                colors.text ?? '#222222',
+
+            '--site-surface':
+                colors.surface ?? '#F6F4EF',
+
+            '--site-font': previewFont.value
+        }
+    })
 
     // Billedets standardplacering.
     const defaultPosition = () => ({
@@ -68,7 +82,8 @@
     })
 
     const currentSettings = computed(() => {
-        const settings = selectedImageSection.value?.imageSettings
+        const settings =
+            selectedImageSection.value?.imageSettings
 
         const desktop = {
             ...defaultPosition(),
@@ -252,19 +267,19 @@
                        step="5"
                        :value="currentSettings.zoom"
                        :disabled="
-                        device === 'mobile' && !mobileIsCustom
-                    "
+                            device === 'mobile' && !mobileIsCustom
+                       "
                        @input="
-                        updatePosition({
-                            zoom: Number($event.target.value)
-                        })
-                    " />
+                            updatePosition({
+                                zoom: Number($event.target.value)
+                            })
+                       " />
 
                 <button type="button"
                         class="small-button"
                         :disabled="
-                        device === 'mobile' && !mobileIsCustom
-                    "
+                            device === 'mobile' && !mobileIsCustom
+                        "
                         @click="resetPosition">
 
                     Nulstil
@@ -301,8 +316,9 @@
                            tag="div"
                            class="page-preview"
                            :class="{
-                        'page-preview--mobile': device === 'mobile'
-                    }"
+                               'page-preview--mobile':
+                                   device === 'mobile'
+                           }"
                            handle=".drag-handle"
                            ghost-class="drag-ghost"
                            chosen-class="drag-chosen"
@@ -316,9 +332,9 @@
 
                         <div class="preview-section"
                              :class="{
-                                'preview-section--selected':
-                                    selectedId === section.id
-                            }">
+                                 'preview-section--selected':
+                                     selectedId === section.id
+                             }">
 
                             <!-- FLYT MODUL -->
                             <button type="button"
@@ -337,11 +353,11 @@
                                  :aria-label="`Vælg modul ${index + 1}`"
                                  @click="emit('select', section.id)"
                                  @keydown.enter.prevent="
-                                    emit('select', section.id)
-                                "
+                                     emit('select', section.id)
+                                 "
                                  @keydown.space.prevent="
-                                    emit('select', section.id)
-                                ">
+                                     emit('select', section.id)
+                                 ">
 
                                 <SectionRenderer :sections="[section]"
                                                  :editable="true"
@@ -363,7 +379,16 @@
 
                 <template #fallback>
 
-                    <SectionRenderer :sections="sections" />
+                    <div class="page-preview"
+                         :class="{
+                             'page-preview--mobile':
+                                 device === 'mobile'
+                         }">
+
+                        <SectionRenderer :sections="sections"
+                                         :device="device" />
+
+                    </div>
 
                 </template>
 
@@ -509,16 +534,22 @@
         padding: 12px;
         background: var(--huset-surface-soft, #eeece6);
         overflow-x: auto;
-        font-family: var(--site-font, Arial, sans-serif);
     }
 
     .page-preview {
         width: 100%;
         min-width: 0;
         margin: 0 auto;
-        background: white;
+        background: var(--site-background);
+        color: var(--site-text);
+        font-family: var(--site-font);
         box-shadow: 0 2px 12px rgba(0, 0, 0, .06);
-        font-family: inherit;
+        /* Designvariabler til indholdsmoduler. */
+        --color-primary: var(--site-primary);
+        --color-background: var(--site-background);
+        --color-text: var(--site-text);
+        --color-light: var(--site-surface);
+        --font-primary: var(--site-font);
     }
 
     .page-preview--mobile {
@@ -547,7 +578,7 @@
         font-family: inherit;
     }
 
-        /* Knapper i hjemmesidens indholdsmoduler */
+        /* Formularfelter i indholdsmoduler */
 
         .preview-content :deep(button),
         .preview-content :deep(input),

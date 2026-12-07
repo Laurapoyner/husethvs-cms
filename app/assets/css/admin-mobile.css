@@ -1,15 +1,4 @@
-﻿
-/*
- * HUSET CMS – Mobiltilpasninger
- *
- * 1. Kompakt topmenu
- * 2. Tre dashboardkort på samme række
- * 3. Mobilvenlige åbningstider
- *
- * Ændrer kun design – ikke funktionalitet.
- */
-
-/* ========================================
+﻿/* ========================================
    TOPMENU PÅ MOBIL
 ======================================== */
 
@@ -54,7 +43,8 @@
         }
 }
 
-/* Ekstra små telefoner */
+/* Smalle mobilskærme */
+
 @media (max-width: 360px) {
     .admin-layout .admin-header {
         gap: 4px;
@@ -81,13 +71,13 @@
 }
 
 /* ========================================
-   DASHBOARD – TRE KORT PÅ ÉN RÆKKE
+   DASHBOARD PÅ MOBIL
 ======================================== */
 
 @media (max-width: 600px) {
     .admin-layout .dashboard .overview .stats {
         display: grid;
-        grid-template-columns: repeat( 3, minmax(0, 1fr) );
+        grid-template-columns: repeat(3, minmax(0, 1fr));
         align-items: stretch;
         gap: 8px;
     }
@@ -100,7 +90,8 @@
         border-radius: 13px;
     }
 
-    /* Ikon og overskrift */
+    /* Ikoner og overskrifter */
+
     .admin-layout .dashboard .overview .stat-top {
         display: flex;
         flex-direction: column;
@@ -131,10 +122,11 @@
         hyphens: auto;
     }
 
-    /* Sider: publicerede og kladder */
+    /* Sidestatistik */
+
     .admin-layout .dashboard .overview .page-counts {
         display: grid;
-        grid-template-columns: repeat( 2, minmax(0, 1fr) );
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 3px;
         align-items: start;
         margin: 0;
@@ -150,7 +142,6 @@
         display: none;
     }
 
-    /* Mindre tal */
     .admin-layout .dashboard .overview .page-counts strong,
     .admin-layout .dashboard .overview .metric-line strong {
         font-size: 22px;
@@ -164,6 +155,7 @@
     }
 
     /* SEO-statistik */
+
     .admin-layout .dashboard .overview .metric-line {
         display: flex;
         flex-direction: column;
@@ -173,16 +165,12 @@
         text-align: center;
     }
 
-    /* Skjul ekstra beskrivelser på mobil */
     .admin-layout .dashboard .overview .stat-note {
         display: none;
     }
 
-    .admin-layout .dashboard .overview .progress {
-        height: 5px;
-    }
+    /* Billedstatistik */
 
-    /* Billedoplysninger */
     .admin-layout .dashboard .overview .image-metric {
         gap: 4px;
     }
@@ -201,20 +189,6 @@
         .admin-layout .dashboard .overview .image-metric-heading strong {
             font-size: 12px;
         }
-
-    /* Links nederst i kortene */
-    .admin-layout .dashboard .overview .stat-link {
-        display: flex;
-        align-self: stretch;
-        align-items: center;
-        justify-content: center;
-        min-height: 30px;
-        margin-top: auto;
-        font-size: 10px;
-        line-height: 1.2;
-        text-align: center;
-        overflow-wrap: anywhere;
-    }
 }
 
 /* ========================================
@@ -222,18 +196,9 @@
 ======================================== */
 
 @media (max-width: 700px) {
-    /*
-     * Layout for hver ugedag:
-     *
-     * Mandag              □ Lukket
-     *
-     * Åbner               Lukker
-     * [10:00]             [17:00]
-     */
-
     .admin-layout .business-page .day-row {
         display: grid;
-        grid-template-columns: repeat( 2, minmax(0, 1fr) );
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         column-gap: 8px;
         row-gap: 7px;
         align-items: center;
@@ -241,7 +206,8 @@
         padding: 15px 0;
     }
 
-        /* Ugedagens navn */
+        /* Ugedag */
+
         .admin-layout .business-page .day-row > strong {
             grid-column: 1;
             grid-row: 1;
@@ -249,7 +215,8 @@
             font-size: 14px;
         }
 
-        /* Lukket-checkbox */
+        /* Lukket */
+
         .admin-layout .business-page .day-row > .checkbox-line {
             grid-column: 2;
             grid-row: 1;
@@ -263,7 +230,8 @@
                 accent-color: #302c29;
             }
 
-        /* Labels over tidsfelterne */
+        /* Overskrifter til tidsfelter */
+
         .admin-layout .business-page .day-row::before,
         .admin-layout .business-page .day-row::after {
             display: block;
@@ -286,12 +254,12 @@
             grid-row: 2;
         }
 
-        /* Skjul gamle visuelle separatorer */
         .admin-layout .business-page .day-row > span {
             display: none;
         }
 
         /* Tidsfelter */
+
         .admin-layout .business-page .day-row > input[type='time'] {
             display: block;
             box-sizing: border-box;
@@ -304,19 +272,16 @@
             border-radius: 10px;
         }
 
-            /* Åbningstid til venstre */
             .admin-layout .business-page .day-row > input[type='time']:nth-of-type(1) {
                 grid-column: 1;
                 grid-row: 3;
             }
 
-            /* Lukketid til højre */
             .admin-layout .business-page .day-row > input[type='time']:nth-of-type(2) {
                 grid-column: 2;
                 grid-row: 3;
             }
 
-            /* Når en dag er lukket */
             .admin-layout .business-page .day-row > input[type='time']:disabled {
                 color: #8c8883;
                 background: #f6f4f0;

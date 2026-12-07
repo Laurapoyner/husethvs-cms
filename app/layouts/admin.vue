@@ -1,5 +1,4 @@
-﻿
-<script setup>
+﻿<script setup>
     import { computed, ref } from 'vue'
 
     import '~/assets/css/tokens.css'
@@ -9,7 +8,7 @@
     // Administratorsession.
     const { loggedIn, clear } = useUserSession()
 
-    // Henter hjemmesidens globale indstillinger.
+    // Hjemmesidens globale indstillinger.
     const { data: siteSettings } = await useFetch(
         '/api/site-settings',
         {
@@ -17,20 +16,18 @@
         }
     )
 
-    // Henter logoet fra hjemmesideindstillingerne.
     const logoUrl = computed(() =>
         siteSettings.value?.logoUrl?.trim() || ''
     )
 
     const failedLogoUrl = ref('')
 
-    // Vis kun logoet, hvis det kan indlæses.
+    // Vis logoet, hvis det kan indlæses.
     const showLogo = computed(() =>
         Boolean(logoUrl.value) &&
         failedLogoUrl.value !== logoUrl.value
     )
 
-    // Håndterer billeder, der ikke kan indlæses.
     function handleLogoError() {
         failedLogoUrl.value = logoUrl.value
     }
@@ -49,7 +46,7 @@
         }
     }
 
-    // Anvender hjemmesidens favicon i browserfanen.
+    // Hjemmesidens favicon.
     useHead(() => ({
         link: [
             {
@@ -74,7 +71,7 @@
                 "
                       class="admin-brand">
 
-                <!-- UPLOADET LOGO -->
+                <!-- LOGO -->
                 <template v-if="showLogo">
 
                     <img :key="logoUrl"
@@ -87,7 +84,6 @@
 
                 </template>
 
-                <!-- STANDARDNAVN -->
                 <span v-else>
                     Dit CMS
                 </span>
@@ -161,51 +157,6 @@
         padding-left: 0;
     }
 
-    /* Dashboard */
-
-    .admin-layout .admin-content > .dashboard .dashboard-intro {
-        display: block;
-        min-height: 0;
-        height: auto;
-        margin-top: 0;
-        margin-bottom: 26px;
-        padding: 0;
-    }
-
-        .admin-layout .admin-content > .dashboard .dashboard-intro .leaf {
-            display: none;
-        }
-
-        /* Hovedoverskrifter */
-
-        .admin-layout .admin-content > .dashboard .dashboard-intro h1,
-        .admin-layout .admin-content > .pages-dashboard .page-intro h1,
-        .admin-layout .admin-content > .edit-page .page-header h1 {
-            margin: 0 0 9px;
-            font-size: clamp(30px, 3.4vw, 44px);
-            line-height: 1.15;
-            font-weight: 850;
-            letter-spacing: -0.04em;
-        }
-
-        /* Beskrivelsestekster */
-
-        .admin-layout .admin-content > .dashboard .dashboard-intro p,
-        .admin-layout .admin-content > .pages-dashboard .page-intro p,
-        .admin-layout .admin-content > .edit-page .page-header p {
-            margin: 0;
-            color: var(--huset-muted, #72706a);
-            font-size: 15px;
-            line-height: 1.55;
-        }
-
-    /* Afstand under overskrifter */
-
-    .admin-layout .admin-content > .pages-dashboard .page-intro,
-    .admin-layout .admin-content > .edit-page .page-header {
-        margin-bottom: 26px;
-    }
-
     /* Topmenu på mobil */
 
     @media (max-width: 720px) {
@@ -227,24 +178,6 @@
         .admin-layout .admin-content > :is( .dashboard, .pages-dashboard, .edit-page ) {
             padding-top: 8px;
         }
-
-        .admin-layout .admin-content > .dashboard .dashboard-intro,
-        .admin-layout .admin-content > .pages-dashboard .page-intro,
-        .admin-layout .admin-content > .edit-page .page-header {
-            margin-bottom: 20px;
-        }
-
-            .admin-layout .admin-content > .dashboard .dashboard-intro h1,
-            .admin-layout .admin-content > .pages-dashboard .page-intro h1,
-            .admin-layout .admin-content > .edit-page .page-header h1 {
-                font-size: 30px;
-            }
-
-            .admin-layout .admin-content > .dashboard .dashboard-intro p,
-            .admin-layout .admin-content > .pages-dashboard .page-intro p,
-            .admin-layout .admin-content > .edit-page .page-header p {
-                font-size: 13px;
-            }
     }
 
     /* Smalle mobilskærme */

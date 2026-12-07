@@ -264,7 +264,7 @@
                         <BaseInput :id="id"
                                    v-model="seo.title"
                                    maxlength="100"
-                                   placeholder="Dametøj og herretøj | HUSET"
+                                   placeholder="Sidens titel | Virksomhedsnavn"
                                    :aria-describedby="describedBy" />
 
                     </FormField>

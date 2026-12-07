@@ -1,9 +1,7 @@
-
 <script setup>
     import { computed } from 'vue'
     import * as simpleIcons from 'simple-icons'
     import SiteNavigation from '~/components/shared/SiteNavigation.vue'
-    import { store } from '~/data/store.js'
     import { siteFontOptions as fonts } from '#shared/siteFonts.js'
 
     // Navigation fra CMS'et.
@@ -17,7 +15,7 @@
         '/api/site-settings',
         {
             default: () => ({
-                siteName: 'HUSET',
+                siteName: 'Min hjemmeside',
                 logoUrl: '',
                 faviconUrl: '',
                 footerAddress: '',
@@ -266,7 +264,7 @@
                     <span v-else>
                         {{
                             siteSettings?.siteName ||
-                            'HUSET'
+                            'Min hjemmeside'
                         }}
                     </span>
 
@@ -281,7 +279,9 @@
 
         <!-- INDHOLD -->
         <main class="site-main">
+
             <slot />
+
         </main>
 
         <!-- FOOTER -->
@@ -291,7 +291,7 @@
                 © {{ new Date().getFullYear() }}
                 {{
                     siteSettings?.siteName ||
-                    store.name
+                    'Min hjemmeside'
                 }}
             </p>
 
@@ -312,7 +312,9 @@
                 ">
 
                 <a :href="phoneHref">
+
                     {{ contact.phone }}
+
                 </a>
 
             </p>
@@ -324,7 +326,9 @@
                 ">
 
                 <a :href="`mailto:${contact.email}`">
+
                     {{ contact.email }}
+
                 </a>
 
             </p>
@@ -358,7 +362,9 @@
                     </svg>
 
                     <span v-else>
+
                         {{ profile.label }}
+
                     </span>
 
                 </a>
@@ -405,7 +411,7 @@
         box-sizing: border-box;
     }
 
-        /* Logo og navigation bruger samme alignment. */
+        /* Logo og navigation bruger samme placering. */
 
         .header-inner :deep(.site-navigation .nav-list) {
             justify-content: var(--header-align);

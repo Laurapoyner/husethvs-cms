@@ -251,7 +251,7 @@
                         <AtomsBaseInput id="business-name"
                                         v-model="settings.name"
                                         maxlength="150"
-                                        placeholder="HUSET" />
+                                        placeholder="Virksomhedens navn" />
 
                     </MoleculesFormField>
 

@@ -69,7 +69,7 @@
 
                     <AtomsBaseInput :id="id"
                                     v-model="section.contact.postalCode"
-                                    placeholder="6960" />
+                                    placeholder="Postnummer" />
 
                 </MoleculesFormField>
 
@@ -79,7 +79,7 @@
 
                     <AtomsBaseInput :id="id"
                                     v-model="section.contact.city"
-                                    placeholder="Hvide Sande" />
+                                    placeholder="By" />
 
                 </MoleculesFormField>
 

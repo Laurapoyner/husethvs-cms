@@ -4,7 +4,7 @@
     defineProps({
         title: {
             type: String,
-            default: 'HUSET Men & Women'
+            default: ''
         },
         description: {
             type: String,
@@ -48,6 +48,7 @@
     <section class="hero"
              :class="{ 'hero--mobile': device === 'mobile' }">
 
+        <!-- BAGGRUNDSBILLEDE -->
         <PositionedImage v-if="image"
                          :src="image"
                          :alt="imageAlt"
@@ -55,12 +56,13 @@
                          :device="device"
                          :editable="editable"
                          @update:model-value="
-                emit('update:imageSettings', $event)
-            "
+                             emit('update:imageSettings', $event)
+                         "
                          @select="emit('select')" />
 
         <div class="hero-overlay"></div>
 
+        <!-- INDHOLD -->
         <div class="hero-content">
 
             <component :is="headingLevel"
@@ -95,11 +97,13 @@
         justify-content: center;
         padding: var(--spacing-large, 48px);
         box-sizing: border-box;
-        background: var(--color-primary, #303030);
+        background: var(--site-primary, #303030);
         color: white;
         text-align: center;
         overflow: hidden;
     }
+
+    /* Overlay */
 
     .hero-overlay {
         position: absolute;
@@ -108,6 +112,8 @@
         background: rgba(0, 0, 0, .35);
         pointer-events: none;
     }
+
+    /* Indhold */
 
     .hero-content {
         position: relative;
@@ -126,6 +132,8 @@
         color: inherit;
         font-size: 1.2rem;
     }
+
+    /* Mobilvisning */
 
     .hero--mobile {
         min-height: 480px;

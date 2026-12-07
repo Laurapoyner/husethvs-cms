@@ -13,7 +13,7 @@
     <section class="security-page">
 
         <MoleculesAdminPageHeader title="Sikkerhed"
-                                  description="Overblik over adgang til HUSET CMS og administration af adgangskoden."
+                                  description="Overblik over adgang til CMS'et og administration af adgangskoden."
                                   back-to="/admin"
                                   back-label="Gå tilbage" />
 
