@@ -1,7 +1,25 @@
 
 <script setup>
     import { computed } from 'vue'
-    import * as simpleIcons from 'simple-icons'
+    import {
+        siFacebook,
+        siInstagram,
+        siTiktok,
+        siYoutube,
+        siPinterest,
+        siX,
+        siSnapchat
+    } from 'simple-icons'
+
+    const simpleIcons = {
+        siFacebook,
+        siInstagram,
+        siTiktok,
+        siYoutube,
+        siPinterest,
+        siX,
+        siSnapchat
+    }
 
     const props = defineProps({
         modelValue: {

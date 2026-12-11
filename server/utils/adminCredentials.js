@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto'
 import { getDatabase } from './mongodb.js'
-import { hashPassword } from './adminPassword.js'
+import { hashAdminPassword } from './adminPassword.js'
 
 const ADMIN_ID = 'primary'
 
@@ -61,7 +61,7 @@ export async function saveAdminPassword(
     const collection = db.collection('adminCredentials')
 
     const passwordHash =
-        await hashPassword(newPassword)
+        await hashAdminPassword(newPassword)
 
     // Ny version gør gamle administratorsessioner ugyldige.
     const version = randomBytes(16).toString('hex')

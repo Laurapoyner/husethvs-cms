@@ -38,7 +38,7 @@ export function passwordWithinTechnicalLimit(value) {
     )
 }
 
-// Central validering af NYE adgangskoder.
+// Central validering af nye adgangskoder.
 export function meetsNewPasswordRequirements(password) {
     return (
         passwordWithinTechnicalLimit(password) &&
@@ -55,7 +55,7 @@ export function meetsNewPasswordRequirements(password) {
 }
 
 // Hash den nye adgangskode med et tilfældigt salt.
-export async function hashPassword(password) {
+export async function hashAdminPassword(password) {
     if (!meetsNewPasswordRequirements(password)) {
         throw new Error(
             'Adgangskoden opfylder ikke de valgte krav.'
@@ -75,7 +75,7 @@ export async function hashPassword(password) {
 }
 
 // Verificér både gamle og nye adgangskoder.
-export async function verifyPassword(
+export async function verifyAdminPassword(
     password,
     storedHash
 ) {

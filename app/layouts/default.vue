@@ -1,6 +1,24 @@
 <script setup>
     import { computed } from 'vue'
-    import * as simpleIcons from 'simple-icons'
+    import {
+        siFacebook,
+        siInstagram,
+        siTiktok,
+        siYoutube,
+        siPinterest,
+        siX,
+        siSnapchat
+    } from 'simple-icons'
+
+    const simpleIcons = {
+        siFacebook,
+        siInstagram,
+        siTiktok,
+        siYoutube,
+        siPinterest,
+        siX,
+        siSnapchat
+    }
     import SiteNavigation from '~/components/shared/SiteNavigation.vue'
     import { siteFontOptions as fonts } from '#shared/siteFonts.js'
 

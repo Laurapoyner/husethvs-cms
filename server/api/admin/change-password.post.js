@@ -6,7 +6,7 @@ import {
 } from '../../utils/requireAdmin.js'
 
 import {
-    verifyPassword,
+    verifyAdminPassword,
     meetsNewPasswordRequirements,
     passwordWithinTechnicalLimit
 } from '../../utils/adminPassword.js'
@@ -98,7 +98,7 @@ export default defineEventHandler(async event => {
     // Hent og verificér den nuværende adgangskode.
     const credentials = await getAdminCredentials()
 
-    const valid = await verifyPassword(
+    const valid = await verifyAdminPassword(
         currentPassword,
         credentials.passwordHash
     )

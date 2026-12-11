@@ -97,9 +97,8 @@ function clientInfo(event) {
 
     const ip = cloudflareIP || socketIP || h3IP
 
-    // VIGTIGT:
     // Hvis IP'en ikke findes, skal forsøget
-    // STADIG tælle med i rate limiting.
+    // Stadig tælle med i rate limiting.
     const rateLimitKey = ip || 'unknown'
 
     const rawCountry =

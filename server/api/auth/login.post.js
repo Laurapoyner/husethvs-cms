@@ -1,4 +1,4 @@
-import { verifyPassword } from '../../utils/adminPassword.js'
+import { verifyAdminPassword } from '../../utils/adminPassword.js'
 import { getAdminCredentials } from '../../utils/adminCredentials.js'
 
 import {
@@ -33,7 +33,7 @@ export default defineEventHandler(async event => {
         typeof email === 'string' &&
         email === adminEmail
 
-    const validPassword = await verifyPassword(
+    const validPassword = await verifyAdminPassword(
         password,
         credentials.passwordHash
     )

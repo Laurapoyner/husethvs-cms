@@ -98,7 +98,7 @@ export default defineEventHandler(async event => {
         })
     }
 
-    // 7. Opret siden med faste, sikre standardværdier.
+    // Opret siden med faste, sikre standardværdier.
     // Administratoren kan først redigere moduler bagefter.
     const now = new Date()
 
@@ -116,8 +116,7 @@ export default defineEventHandler(async event => {
         updatedAt: now
     }
 
-    // Vi bruger IKKE ...body, fordi det kunne
-    // tillade utilsigtede felter i databasen.
+
     try {
         const result = await pages.insertOne(page)
 

@@ -30,3 +30,6 @@ export async function requireAdmin(event) {
 
     return session.user
 }
+
+
+
