@@ -21,8 +21,8 @@ export default defineEventHandler(async (event) => {
     )
 
     try {
-        // Genbrug den eksisterende adgangskontrol.
-        // Den kontrollerer administratorsessionen.
+        
+        // Kontrollerer administratorsessionen.
         await requireAdmin(event)
 
     } catch (error) {

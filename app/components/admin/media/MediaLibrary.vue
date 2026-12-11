@@ -80,21 +80,10 @@ const canConfirmSelection = computed(() =>
 // Beskyt mod forældede API-svar.
 let requestId = 0
 
-/*
- * SCROLLING
- *
- * Vi bruger IKKE længere:
- * document.body.style.overflow = 'hidden'
- *
- * Det var den mistænkte årsag til,
- * at hele administrationssiden kunne
- * miste sin scrollbar.
- *
- * Modalvinduet har sin egen interne scrolling.
- */
 
-// Ryd en eventuel gammel scroll-lås op.
-// Kun hvis der ikke allerede er et åbent modalvindue.
+
+
+// Scroll - Kun hvis der ikke allerede er et åbent modalvindue.
 onMounted(() => {
     const otherModal = document.querySelector(
         '[aria-modal="true"]'
@@ -237,7 +226,7 @@ function isSelected(id) {
     )
 }
 
-// Upload flere billeder via eksisterende funktion.
+// Upload flere billeder 
 async function handleUpload(event) {
     const input = event.target
 

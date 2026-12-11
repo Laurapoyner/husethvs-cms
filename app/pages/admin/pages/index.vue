@@ -412,6 +412,41 @@
 
                 </MoleculesAdminCard>
 
+                <!-- MENUBAR -->
+                <MoleculesAdminCard class="global-panel"
+                                    compact>
+                    <div class="global-card">
+
+                        <span class="global-icon"
+                              aria-hidden="true">
+                            <svg viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="1.8"
+                                 stroke-linecap="round">
+                                <path d="M4 6h16M4 12h16M4 18h16" />
+                            </svg>
+                        </span>
+
+                        <div class="global-copy">
+
+                            <h3>Menubar</h3>
+
+                            <p>
+                                Menupunkter og rækkefølge
+                            </p>
+
+                        </div>
+
+                        <NuxtLink to="/admin/pages/navigation"
+                                  class="dashboard-link dashboard-link--secondary small-button">
+                            Rediger
+                        </NuxtLink>
+
+                    </div>
+
+                </MoleculesAdminCard>
+
             </div>
 
         </section>
@@ -656,6 +691,31 @@
 
                                 <!-- HANDLINGER -->
                                 <div class="page-actions">
+
+                                    <NuxtLink v-if="page.status === 'published'"
+                                              :to="pagePath(page)"
+                                              target="_blank"
+                                              rel="noopener noreferrer"
+                                              class="dashboard-link dashboard-link--secondary small-button"
+                                              title="Se offentlig side"
+                                              :aria-label="`Se ${page.title} på hjemmesiden`">
+
+                                        <svg width="16"
+                                             height="16"
+                                             viewBox="0 0 24 24"
+                                             fill="none"
+                                             stroke="currentColor"
+                                             stroke-width="1.8"
+                                             aria-hidden="true">
+
+                                            <circle cx="12" cy="12" r="9" />
+                                            <path d="M3 12h18" />
+                                            <path d="M12 3a15 15 0 0 1 0 18" />
+                                            <path d="M12 3a15 15 0 0 0 0 18" />
+
+                                        </svg>
+
+                                    </NuxtLink>
 
                                     <NuxtLink :to="`/admin/pages/${page._id}/seo`"
                                               class="dashboard-link dashboard-link--secondary small-button">

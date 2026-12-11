@@ -314,7 +314,7 @@
             object-fit: fill;
             user-select: none;
             pointer-events: none;
-            /* FIX: Skjul billedet indtil placeringen er beregnet */
+            /* Skjul billedet indtil placeringen er beregnet */
             opacity: 0;
             transition: opacity 0.12s ease;
         }

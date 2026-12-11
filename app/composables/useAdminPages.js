@@ -180,7 +180,7 @@ export async function useAdminPageEditor(pageId) {
     const errorMessage = ref('')
     const successMessage = ref('')
 
-    // NYT: Feltvalidering i sideeditoren
+    // Feltvalidering i sideeditoren
     const submitted = ref(false)
 
     const touched = reactive({
@@ -382,7 +382,7 @@ export async function useAdminPageEditor(pageId) {
         errorMessage.value = ''
         successMessage.value = ''
 
-        // NYT: Valider inden gemning
+        // Valider inden gemning
         if (
             validation.value.title ||
             validation.value.slug
@@ -447,7 +447,7 @@ export async function useAdminPageEditor(pageId) {
         touchTitle,
         touchSlug,
 
-        // Eksisterende modulfunktioner
+        // Administration af moduler
         getSectionLabel,
         isSectionExpanded,
         toggleSection,

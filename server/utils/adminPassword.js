@@ -9,7 +9,7 @@ import { promisify } from 'node:util'
 
 const scryptAsync = promisify(scrypt)
 
-// Eksisterende adgangskoder: salt:hash
+//  Første adgangskoder: salt:hash
 const LEGACY = {
     N: 16384,
     r: 8,
@@ -28,7 +28,6 @@ const CURRENT = {
 const PREFIX = 'scrypt-v2'
 
 // Intern sikkerhedsgrænse mod ekstremt store requests.
-// Det tidligere krav om højst 200 tegn er fjernet.
 const MAX_PASSWORD_BYTES = 4096
 
 export function passwordWithinTechnicalLimit(value) {

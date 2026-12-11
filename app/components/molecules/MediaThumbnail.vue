@@ -1,4 +1,3 @@
-
 <script setup>
     import { computed } from 'vue'
 
@@ -56,6 +55,34 @@
             item => item.missingAlt
         )
     )
+
+    const missingPublishedAlt = computed(() =>
+        props.image?.usage?.some(
+            item =>
+                item.status === 'published' &&
+                item.missingAlt
+        )
+    )
+
+    const publishedUsage = computed(() =>
+        props.image?.usage?.some(
+            item => item.status === 'published'
+        )
+    )
+
+    const missingMetadata = computed(() => {
+        const title = props.image.missingTitle
+        const description = props.image.missingDescription
+
+        if (title && description) {
+            return 'Titel og beskrivelse mangler'
+        }
+
+        if (title) return 'Billedtitel mangler'
+        if (description) return 'Beskrivelse mangler'
+
+        return ''
+    })
 </script>
 
 <template>
@@ -71,7 +98,6 @@
             :aria-pressed="selectable ? selected : undefined"
             :aria-label="`${selected ? 'Valgt: ' : 'Vælg: '}${imageName}`"
             @click="emit('select', image)">
-
         <span class="media-thumbnail__image">
 
             <img v-if="image?.url"
@@ -83,50 +109,63 @@
             <span v-else
                   class="media-thumbnail__missing"
                   aria-hidden="true">
-
                 Intet billede
-
             </span>
 
             <span v-if="selected && variant !== 'library'"
                   class="media-thumbnail__check"
                   aria-hidden="true">
-
                 ✓
-
             </span>
 
         </span>
 
         <span class="media-thumbnail__name"
               :title="imageName">
-
             {{ imageName }}
-
         </span>
 
         <!-- Oplysninger om billedets anvendelse -->
         <template v-if="variant === 'library'">
 
-            <span v-if="missingPageAlt"
-                  class="media-thumbnail__warning">
-
-                ALT mangler på en side
-
-            </span>
-
-            <span v-else-if="image.missingDefaultAlt"
-                  class="media-thumbnail__warning">
-
-                Standard-ALT mangler
-
-            </span>
-
             <span v-if="image.usage?.length"
+                  class="media-thumbnail__usage"
+                  :class="{
+                    'media-thumbnail__usage--public': publishedUsage
+                }">
+                {{
+                    publishedUsage
+                        ? 'Offentligt i brug'
+                        : 'I brug i kladde'
+                }}
+
+                · {{ image.usage.length }}
+                {{ image.usage.length === 1 ? 'sted' : 'steder' }}
+            </span>
+
+            <span v-else-if="Array.isArray(image.usage)"
                   class="media-thumbnail__usage">
+                Ikke i brug
+            </span>
 
-                Bruges {{ image.usage.length }} steder
+            <span v-if="missingPublishedAlt"
+                  class="media-thumbnail__warning media-thumbnail__warning--priority">
+                ALT mangler på publiceret side
+            </span>
 
+            <span v-else-if="missingPageAlt"
+                  class="media-thumbnail__warning">
+                ALT mangler i kladde
+            </span>
+
+            <span v-if="image.missingDefaultAlt"
+                  class="media-thumbnail__warning">
+                Standard-ALT mangler
+            </span>
+
+            <span v-if="missingMetadata"
+                  class="media-thumbnail__metadata">
+                {{ missingMetadata }}
             </span>
 
         </template>
@@ -258,8 +297,19 @@
         font-size: 12px;
     }
 
-    .media-thumbnail__usage {
+    .media-thumbnail__usage,
+    .media-thumbnail__metadata {
         color: var(--ui-muted, #666);
         font-size: 12px;
+    }
+
+    .media-thumbnail__usage--public {
+        color: #236d3c;
+        font-weight: 600;
+    }
+
+    .media-thumbnail__warning--priority {
+        color: #a72c2c;
+        font-weight: 600;
     }
 </style>

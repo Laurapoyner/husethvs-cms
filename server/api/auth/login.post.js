@@ -9,7 +9,7 @@ import {
 } from '../../utils/loginRateLimit.js'
 
 export default defineEventHandler(async event => {
-    // Behold eksisterende rate limiting.
+    // Kontrol rate limiting.
     await checkLoginRateLimit(event)
 
     const body = await readBody(event)

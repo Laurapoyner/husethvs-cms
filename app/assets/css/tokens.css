@@ -1,4 +1,4 @@
-/* Fælles design tokens. Bevarer eksisterende --color-primary og --spacing-* i main.css. */
+/* Fælles design tokens */
 :root {
   --ui-text: #222;
   --ui-muted: #666;

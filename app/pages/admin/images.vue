@@ -1,5 +1,4 @@
-﻿
-<script setup>
+﻿<script setup>
     import {
         computed,
         nextTick,
@@ -15,6 +14,7 @@
 
     import AltTextGuide from '~/components/admin/media/AltTextGuide.vue'
     import MediaGrid from '~/components/organisms/admin/media/MediaGrid.vue'
+    import AdminStatCard from '~/components/molecules/AdminStatCard.vue'
 
     definePageMeta({
         layout: 'admin',
@@ -25,6 +25,36 @@
     const searchInput = ref('')
     const search = ref('')
     const page = ref(1)
+    const usageFilter = ref('all')
+    const missingFilter = ref('all')
+    const sortOrder = ref('newest')
+
+    const usageOptions = [
+        { value: 'all', label: 'Alle billeder' },
+        { value: 'used', label: 'Billeder i brug' },
+        { value: 'published', label: 'I offentlig brug' },
+        { value: 'draft-only', label: 'Kun i kladder' },
+        { value: 'unused', label: 'Ikke i brug' }
+    ]
+
+    const missingOptions = [
+        { value: 'all', label: 'Alle oplysninger' },
+        { value: 'any', label: 'Mangler oplysninger' },
+        { value: 'published-alt', label: 'Mangler ALT på publiceret side' },
+        { value: 'page-alt', label: 'Mangler ALT på en side' },
+        { value: 'default-alt', label: 'Mangler standard-ALT' },
+        { value: 'title', label: 'Mangler billedtitel' },
+        { value: 'description', label: 'Mangler beskrivelse' }
+    ]
+
+    const sortOptions = [
+        { value: 'newest', label: 'Nyeste først' },
+        { value: 'oldest', label: 'Ældste først' },
+        { value: 'filename', label: 'Filnavn A–Å' },
+        { value: 'used-first', label: 'Billeder i brug først' },
+        { value: 'missing-first', label: 'Mangler først' }
+    ]
+
     const selectedId = ref('')
     const editorDialog = ref(null)
 
@@ -52,13 +82,17 @@
             q: search.value,
             page: page.value,
             limit: 24,
-            usage: '1'
+            usage: '1',
+            usageFilter: usageFilter.value,
+            missingFilter: missingFilter.value,
+            sort: sortOrder.value
         })),
 
         default: () => ({
             images: [],
             total: 0,
-            totalPages: 0
+            totalPages: 0,
+            stats: null
         })
     })
 
@@ -81,17 +115,64 @@
         JSON.stringify(form) !== savedForm.value
     )
 
-    // Billeder med manglende ALT-oplysninger.
-    const warnings = computed(() =>
-        images.value.filter(image =>
-            image.missingDefaultAlt ||
-            image.usage?.some(
-                item => item.missingAlt
-            )
-        ).length
+    // Overblik over hele mediebiblioteket.
+    const stats = computed(() =>
+        data.value?.stats ?? null
     )
 
-    // Fælles uploadfunktion.
+    const overviewCards = computed(() => {
+        if (!stats.value) return []
+
+        const value = stats.value
+
+        return [
+            {
+                filter: 'published-alt',
+                label: 'ALT mangler på publicerede sider',
+                value: value.missingPublishedAlt,
+                note: `${value.missingDraftAlt} billeder mangler ALT i kladder`,
+                variant: value.missingPublishedAlt
+                    ? 'danger'
+                    : 'success',
+                icon: 'warning'
+            },
+            {
+                filter: 'default-alt',
+                label: 'Standard-ALT mangler',
+                value: value.missingDefaultAlt.total,
+                note: `${value.missingDefaultAlt.used} af dem er i brug`,
+                variant: value.missingDefaultAlt.total
+                    ? 'warning'
+                    : 'success',
+                icon: 'image'
+            },
+            {
+                filter: 'title',
+                label: 'Billedtitel mangler',
+                value: value.missingTitle.total,
+                note: `${value.missingTitle.used} af dem er i brug`,
+                variant: 'info',
+                icon: 'title'
+            },
+            {
+                filter: 'description',
+                label: 'Beskrivelse mangler',
+                value: value.missingDescription.total,
+                note: `${value.missingDescription.used} af dem er i brug`,
+                variant: 'purple',
+                icon: 'description'
+            }
+        ]
+    })
+
+    const hasFilters = computed(() =>
+        usageFilter.value !== 'all' ||
+        missingFilter.value !== 'all' ||
+        sortOrder.value !== 'newest' ||
+        Boolean(search.value || searchInput.value)
+    )
+
+    // Upload.
     const { uploadImage } = useAdminMediaUpload()
 
     const isUploading = ref(false)
@@ -110,7 +191,6 @@
         )
     )
 
-    // Kladdebrug giver en ekstra advarsel.
     const draftUsage = computed(() =>
         (selected.value?.usage ?? []).filter(
             item => item.status !== 'published'
@@ -130,7 +210,7 @@
         }
     }, { flush: 'post' })
 
-    // Undgår at miste ugemte ændringer.
+    // Kontrol af ugemte ændringer.
     function canLeaveSelection() {
         return (
             !isDirty.value ||
@@ -140,7 +220,6 @@
         )
     }
 
-    // Lukker redigeringsvinduet.
     function closeEditor() {
         if (
             saving.value ||
@@ -155,7 +234,6 @@
         selectedId.value = ''
     }
 
-    // Åbner et billede til redigering.
     function chooseImage(image) {
         if (!canLeaveSelection()) return
 
@@ -175,7 +253,7 @@
         deleteError.value = ''
     }
 
-    // Søg i mediebiblioteket.
+    // Søgning.
     function runSearch() {
         if (!canLeaveSelection()) return
 
@@ -184,7 +262,55 @@
         search.value = searchInput.value.trim()
     }
 
-    // Skift side.
+    // Filtrering og sortering.
+    function setFilters(
+        usage,
+        missing,
+        order,
+        clearSearch = false
+    ) {
+        if (!canLeaveSelection()) return
+
+        selectedId.value = ''
+        usageFilter.value = usage
+        missingFilter.value = missing
+        sortOrder.value = order
+        page.value = 1
+
+        if (clearSearch) {
+            searchInput.value = ''
+            search.value = ''
+        }
+    }
+
+    function showMissing(filter) {
+        setFilters(
+            'all',
+            filter,
+            'missing-first',
+            true
+        )
+    }
+
+    function showUsedMissing() {
+        setFilters(
+            'used',
+            'any',
+            'missing-first',
+            true
+        )
+    }
+
+    function resetFilters() {
+        setFilters(
+            'all',
+            'all',
+            'newest',
+            true
+        )
+    }
+
+    // Sideinddeling.
     function changePage(direction) {
         const nextPage = page.value + direction
 
@@ -209,7 +335,6 @@
             input.files ?? []
         )
 
-        // Mulighed for at vælge samme fil igen.
         input.value = ''
 
         if (
@@ -260,10 +385,12 @@
             }
 
             if (uploaded > 0) {
-                // Vis de nyeste billeder.
                 selectedId.value = ''
                 searchInput.value = ''
                 search.value = ''
+                usageFilter.value = 'all'
+                missingFilter.value = 'all'
+                sortOrder.value = 'newest'
                 page.value = 1
 
                 await nextTick()
@@ -273,7 +400,6 @@
                     '/api/admin/images'
                 )
 
-                // Åbn senest uploadede billede.
                 const newest = images.value.find(
                     image => image.url === lastUrl
                 )
@@ -327,8 +453,20 @@
 
             await refresh()
 
+            // Tilpas sideinddelingen efter ændringer.
+            if (page.value > Math.max(1, totalPages.value)) {
+                page.value = Math.max(1, totalPages.value)
+
+                await nextTick()
+                await refresh()
+            }
+
             saveMessage.value =
                 'Billedoplysningerne er gemt.'
+
+            if (!selected.value) {
+                selectedId.value = ''
+            }
         } catch (requestError) {
             saveError.value =
                 requestError?.data?.statusMessage ||
@@ -390,7 +528,6 @@
 
             await refresh()
 
-            // Gå tilbage, hvis den sidste post på siden slettes.
             if (
                 !images.value.length &&
                 page.value > 1
@@ -422,18 +559,101 @@
 <template>
     <section class="media-page">
 
-        <!-- OVERSKRIFT -->
         <MoleculesAdminPageHeader title="Mediebibliotek"
                                   description="Alle uploadede billeder samlet ét sted. Upload, søg og rediger billedoplysninger."
                                   back-to="/admin"
                                   back-label="Gå tilbage" />
 
-        <!-- UPLOAD OG SØGNING -->
+        <!-- Billedoverblik -->
+        <MoleculesAdminCard v-if="stats"
+                            class="media-overview"
+                            title="Overblik over billeder"
+                            :description="`${stats.total} billeder · ${stats.used} i brug · ${stats.published} i offentlig brug`">
+            <template #actions>
+                <AtomsBaseButton variant="secondary"
+                                 :disabled="status === 'pending'"
+                                 @click="showUsedMissing">
+                    I brug og mangler oplysninger
+                    ({{ stats.missingUsed }})
+                </AtomsBaseButton>
+            </template>
+
+            <div class="overview-stats">
+
+                <AdminStatCard v-for="card in overviewCards"
+                               :key="card.filter"
+                               :label="card.label"
+                               :value="card.value"
+                               :note="card.note"
+                               :variant="card.variant">
+                    <template #icon>
+
+                        <svg viewBox="0 0 24 24"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="1.7"
+                             stroke-linecap="round"
+                             stroke-linejoin="round">
+                            <template v-if="card.icon === 'warning'">
+
+                                <path d="M10.3 4.5a2 2 0 0 1 3.4 0l8 13.5A2 2 0 0 1 20 21H4a2 2 0 0 1-1.7-3Z" />
+
+                                <path d="M12 9v4m0 4h.01" />
+
+                            </template>
+
+                            <template v-else-if="card.icon === 'image'">
+
+                                <rect x="3"
+                                      y="3"
+                                      width="18"
+                                      height="18"
+                                      rx="2" />
+
+                                <circle cx="8.5"
+                                        cy="8.5"
+                                        r="1.5" />
+
+                                <path d="m21 15-5-5L5 21" />
+
+                            </template>
+
+                            <template v-else-if="card.icon === 'title'">
+
+                                <path d="M4 5h16M12 5v14M8 19h8" />
+
+                            </template>
+
+                            <template v-else>
+
+                                <path d="M5 5h14M5 10h14M5 15h14M5 20h8" />
+
+                            </template>
+
+                        </svg>
+
+                    </template>
+
+                    <AtomsBaseButton variant="secondary"
+                                     class="overview-link"
+                                     :aria-label="`Vis billeder: ${card.label}`"
+                                     :disabled="status === 'pending'"
+                                     @click="showMissing(card.filter)">
+                        Vis billeder →
+                    </AtomsBaseButton>
+
+                </AdminStatCard>
+
+            </div>
+
+
+        </MoleculesAdminCard>
+
+        <!-- Upload og søgning -->
         <div class="toolbar">
 
             <label class="upload-button"
                    :class="{ disabled: isUploading }">
-
                 {{
                     isUploading
                         ? 'Uploader...'
@@ -450,7 +670,6 @@
 
             <form class="search-form"
                   @submit.prevent="runSearch">
-
                 <MoleculesSearchField v-model="searchInput"
                                       class="media-search"
                                       label="Søg efter billeder"
@@ -458,76 +677,114 @@
 
                 <AtomsBaseButton type="submit"
                                  variant="primary">
-
                     Søg
-
                 </AtomsBaseButton>
 
             </form>
 
         </div>
 
-        <!-- BESKEDER -->
+        <!-- Filtrering og sortering -->
+        <div class="media-filters">
+
+            <MoleculesFormField id="media-usage-filter"
+                                label="Anvendelse">
+                <AtomsBaseSelect id="media-usage-filter"
+                                 :model-value="usageFilter"
+                                 :options="usageOptions"
+                                 @update:model-value="setFilters(
+                        $event,
+                        missingFilter,
+                        sortOrder
+                    )" />
+
+            </MoleculesFormField>
+
+            <MoleculesFormField id="media-missing-filter"
+                                label="Billedoplysninger">
+                <AtomsBaseSelect id="media-missing-filter"
+                                 :model-value="missingFilter"
+                                 :options="missingOptions"
+                                 @update:model-value="setFilters(
+                        usageFilter,
+                        $event,
+                        sortOrder
+                    )" />
+
+            </MoleculesFormField>
+
+            <MoleculesFormField id="media-sort"
+                                label="Sortér efter">
+                <AtomsBaseSelect id="media-sort"
+                                 :model-value="sortOrder"
+                                 :options="sortOptions"
+                                 @update:model-value="setFilters(
+                        usageFilter,
+                        missingFilter,
+                        $event
+                    )" />
+
+            </MoleculesFormField>
+
+            <AtomsBaseButton variant="secondary"
+                             :disabled="!hasFilters"
+                             @click="resetFilters">
+                Vis alle
+            </AtomsBaseButton>
+
+        </div>
+
+        <!-- Feedback -->
         <div class="feedback">
 
             <MoleculesAlertMessage v-if="uploadMessage"
                                    :variant="isUploading ? 'info' : 'success'">
-
                 {{ uploadMessage }}
-
             </MoleculesAlertMessage>
 
             <MoleculesAlertMessage v-if="uploadError"
                                    class="message"
                                    variant="error">
-
                 {{ uploadError }}
+            </MoleculesAlertMessage>
 
+            <MoleculesAlertMessage v-if="saveMessage && !selectedId"
+                                   variant="success">
+                {{ saveMessage }}
             </MoleculesAlertMessage>
 
             <MoleculesAlertMessage v-if="deleteMessage"
                                    variant="success">
-
                 {{ deleteMessage }}
-
             </MoleculesAlertMessage>
 
             <MoleculesAlertMessage v-if="deleteError && !selectedId"
                                    variant="error">
-
                 {{ deleteError }}
-
             </MoleculesAlertMessage>
 
         </div>
 
-        <!-- OVERBLIK -->
-        <p class="summary">
-
-            {{ data?.total ?? 0 }} billeder fundet.
-
-            <span v-if="images.length">
-
-                {{ warnings }} billeder på denne side
-                kræver gennemgang.
-
-            </span>
-
+        <!-- Søgeresultat -->
+        <p v-if="status !== 'pending' && !error"
+           class="summary"
+           aria-live="polite">
+            {{ data?.total ?? 0 }} billeder fundet
+            <template v-if="stats">
+                af {{ stats.total }} i alt
+            </template>.
         </p>
 
-        <!-- INDLÆSNING -->
         <p v-if="status === 'pending'">
             Henter billeder...
         </p>
 
         <MoleculesAlertMessage v-else-if="error"
                                variant="error">
-
             Billederne kunne ikke hentes.
-
         </MoleculesAlertMessage>
 
-        <!-- BILLEDOVERSIGT -->
+        <!-- Billedoversigt -->
         <MediaGrid v-else
                    class="image-grid"
                    :images="images"
@@ -535,22 +792,20 @@
                    variant="library"
                    @select="chooseImage" />
 
-        <!-- SIDEINDDELING -->
+        <!-- Sideinddeling -->
         <MoleculesMediaPagination class="pagination"
                                   :page="page"
                                   :total-pages="totalPages"
                                   :disabled="status === 'pending'"
                                   @update:page="changePage($event - page)" />
 
-        <!-- REDIGERINGSVINDUE -->
+        <!-- Redigeringsvindue -->
         <dialog ref="editorDialog"
                 class="editor-dialog"
                 aria-labelledby="image-editor-title"
                 @cancel.prevent="closeEditor">
-
             <div class="editor-shell">
 
-                <!-- OVERSKRIFT -->
                 <header class="editor-header">
 
                     <div class="editor-heading">
@@ -571,16 +826,13 @@
                             :disabled="saving || deleting || isUploading"
                             autofocus
                             @click="closeEditor">
-
                         <svg viewBox="0 0 24 24"
                              fill="none"
                              stroke="currentColor"
                              stroke-width="1.8"
                              stroke-linecap="round"
                              aria-hidden="true">
-
                             <path d="M6 6l12 12M18 6L6 18" />
-
                         </svg>
 
                     </button>
@@ -590,10 +842,9 @@
                 <form v-if="selected"
                       class="image-editor"
                       @submit.prevent="saveImage">
-
                     <div class="editor-body">
 
-                        <!-- BILLEDE OG OPLYSNINGER -->
+                        <!-- Billede og oplysninger -->
                         <div class="details-layout">
 
                             <div class="preview-area">
@@ -606,10 +857,8 @@
 
                             <fieldset class="details-form"
                                       :disabled="saving || deleting">
-
                                 <MoleculesFormField id="image-alt"
                                                     label="Standard-ALT-tekst">
-
                                     <AtomsBaseInput id="image-alt"
                                                     v-model="form.alt"
                                                     maxlength="200"
@@ -621,7 +870,6 @@
 
                                 <MoleculesFormField id="image-title"
                                                     label="Billedtitel">
-
                                     <AtomsBaseInput id="image-title"
                                                     v-model="form.title"
                                                     maxlength="120"
@@ -631,7 +879,6 @@
 
                                 <MoleculesFormField id="image-description"
                                                     label="Beskrivelse">
-
                                     <AtomsBaseTextarea id="image-description"
                                                        v-model="form.description"
                                                        rows="3"
@@ -650,7 +897,7 @@
 
                         </div>
 
-                        <!-- BILLEDREFERENCER -->
+                        <!-- Billedreferencer -->
                         <details class="usage">
 
                             <summary>
@@ -662,7 +909,12 @@
                                 <span class="usage-count">
 
                                     {{ selected.usage?.length ?? 0 }}
-                                    steder
+
+                                    {{
+                                        selected.usage?.length === 1
+                                            ? 'sted'
+                                            : 'steder'
+                                    }}
 
                                 </span>
 
@@ -673,9 +925,7 @@
                                      stroke-linecap="round"
                                      stroke-linejoin="round"
                                      aria-hidden="true">
-
                                     <path d="m6 9 6 6 6-6" />
-
                                 </svg>
 
                             </summary>
@@ -684,18 +934,15 @@
 
                                 <p v-if="!selected.usage?.length"
                                    class="hint">
-
                                     Billedet bruges ikke på nogen
                                     registreret side eller i
                                     hjemmesideindstillingerne.
-
                                 </p>
 
                                 <ul v-else>
 
                                     <li v-for="(item, index) in selected.usage"
                                         :key="`${item.pageId || 'settings'}-${item.type}-${index}`">
-
                                         <div class="usage-description">
 
                                             <strong>
@@ -705,7 +952,9 @@
                                             <span class="hint">
 
                                                 {{ item.type }}
+
                                                 ·
+
                                                 {{
                                                     item.status === 'published'
                                                         ? 'Publiceret'
@@ -716,9 +965,7 @@
 
                                             <span v-if="item.missingAlt"
                                                   class="warning">
-
                                                 ALT mangler
-
                                             </span>
 
                                         </div>
@@ -726,16 +973,12 @@
                                         <div class="usage-links">
 
                                             <NuxtLink :to="item.editUrl">
-
                                                 Åbn side/indstillinger
-
                                             </NuxtLink>
 
                                             <NuxtLink v-if="item.missingAlt && item.seoUrl"
                                                       :to="item.seoUrl">
-
                                                 Ret ALT-tekst
-
                                             </NuxtLink>
 
                                         </div>
@@ -748,7 +991,7 @@
 
                         </details>
 
-                        <!-- SLETNING -->
+                        <!-- Sletning -->
                         <div class="delete-area">
 
                             <button type="button"
@@ -760,8 +1003,8 @@
                                 saving ||
                                 isUploading
                                 "
-                                @click="deleteImage">
-
+                                @click="deleteImage"
+                                >
                                 <svg viewBox="0 0 24 24"
                                      fill="none"
                                      stroke="currentColor"
@@ -769,7 +1012,6 @@
                                      stroke-linecap="round"
                                      stroke-linejoin="round"
                                      aria-hidden="true">
-
                                     <path d="M3 6h18" />
 
                                     <path d="M8 6V3h8v3" />
@@ -790,43 +1032,36 @@
 
                             <p v-if="publishedUsage.length"
                                class="hint">
-
                                 Billedet kan ikke slettes,
                                 fordi det bruges offentligt.
                                 Udskift billedet på siden først.
-
                             </p>
 
                             <p v-else-if="draftUsage.length"
                                class="hint">
-
                                 Billedet bruges i en kladde.
                                 Ved sletning vil kladden
                                 mangle billedet.
-
                             </p>
 
                             <MoleculesAlertMessage v-if="deleteError"
                                                    variant="error">
-
                                 {{ deleteError }}
-
                             </MoleculesAlertMessage>
 
                         </div>
 
                     </div>
 
-                    <!-- GEMMEHANDLINGER -->
+                    <!-- Gemmehandlinger -->
                     <MoleculesAdminFormActions class="editor-actions"
                                                :saving="saving"
                                                :disabled="!isDirty || deleting"
                                                :dirty="isDirty"
                                                :saved="!!saveMessage && !saveError"
                                                sticky>
-
-                        <template v-if="saveError" #feedback>
-
+                        <template v-if="saveError"
+                                  #feedback>
                             <MoleculesAlertMessage variant="error">
 
                                 {{ saveError }}
@@ -851,6 +1086,76 @@
         max-width: 1100px;
         margin: 0 auto;
         padding-bottom: 48px;
+    }
+
+    /* Billedoverblik */
+
+    .media-overview {
+        margin-bottom: 24px;
+    }
+
+    .overview-stats {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+        .overview-stats :deep(.admin-stat) {
+            justify-content: flex-start;
+        }
+
+        .overview-stats :deep(.admin-stat__icon) {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+        }
+
+        .overview-stats :deep(.admin-stat__icon svg) {
+            width: 22px;
+            height: 22px;
+        }
+
+        .overview-stats :deep(.admin-stat__main) {
+            gap: 10px;
+            align-items: flex-start;
+        }
+
+        .overview-stats :deep(.admin-stat__extra) {
+            margin-top: auto;
+        }
+
+    .overview-link {
+        width: 100%;
+        padding: 8px;
+        font-size: 12px;
+    }
+
+
+    /* Filtrering */
+
+    .media-filters {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+        align-items: end;
+        gap: 12px;
+        margin-bottom: 16px;
+    }
+
+    @media (max-width: 950px) {
+        .overview-stats {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .media-filters {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @media (max-width: 500px) {
+        .overview-stats,
+        .media-filters {
+            grid-template-columns: 1fr;
+        }
     }
 
     /* Upload og søgning */

@@ -31,7 +31,7 @@ export default defineEventHandler(async () => {
         })
     ])
 
-    // Behold den eksisterende dynamiske footeradresse.
+    // Footeradresse.
     const street = typeof business?.streetAddress === 'string'
         ? business.streetAddress.trim() : ''
     const postalCode = typeof business?.postalCode === 'string'
