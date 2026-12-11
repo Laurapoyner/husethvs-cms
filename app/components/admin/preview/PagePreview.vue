@@ -1,6 +1,10 @@
 ﻿<script setup>
-    import { ref, computed } from 'vue'
-    import Draggable from 'vuedraggable'
+    import {
+        ref,
+        computed,
+        onMounted,
+        onBeforeUnmount
+    } from 'vue'
 
     import SectionRenderer from '~/components/sections/SectionRenderer.vue'
     import { siteFontOptions as fonts } from '#shared/siteFonts.js'
@@ -18,11 +22,44 @@
 
     const emit = defineEmits([
         'select',
-        'update:sections',
-        'reorder'
+        'update:sections'
     ])
 
     const device = ref('desktop')
+
+    // Forhåndsvisningens dimensioner.
+    const desktopWidth = 1440
+    const previewViewport = ref(null)
+    const availableWidth = ref(desktopWidth)
+
+    let resizeObserver
+
+    const previewScale = computed(() =>
+        device.value === 'desktop'
+            ? Math.min(1, availableWidth.value / desktopWidth)
+            : 1
+    )
+
+    function measurePreview() {
+        if (!previewViewport.value) return
+
+        availableWidth.value =
+            previewViewport.value.clientWidth
+    }
+
+    onMounted(() => {
+        measurePreview()
+
+        resizeObserver = new ResizeObserver(measurePreview)
+
+        if (previewViewport.value) {
+            resizeObserver.observe(previewViewport.value)
+        }
+    })
+
+    onBeforeUnmount(() => {
+        resizeObserver?.disconnect()
+    })
 
     // Hjemmesidens globale designindstillinger.
     const { data: siteSettings } = await useFetch(
@@ -34,7 +71,6 @@
         ?? fonts.system
     )
 
-    // Anvender hjemmesidens farver og skrifttype.
     const previewStyles = computed(() => {
         const colors = siteSettings.value?.colors ?? {}
 
@@ -51,7 +87,11 @@
             '--site-surface':
                 colors.surface ?? '#F6F4EF',
 
-            '--site-font': previewFont.value
+            '--site-font': previewFont.value,
+
+            '--preview-width': `${desktopWidth}px`,
+
+            '--preview-scale': previewScale.value
         }
     })
 
@@ -104,11 +144,7 @@
         selectedImageSection.value?.imageSettings?.mobile != null
     )
 
-    function updateSections(newSections) {
-        emit('update:sections', newSections)
-    }
-
-    // Opdaterer billedets placering i modullisten.
+    // Opdaterer billedets placering.
     function updateImageSettings(id, settings) {
         emit(
             'update:sections',
@@ -309,90 +345,51 @@
         <div class="preview-stage"
              :style="previewStyles">
 
-            <ClientOnly>
+            <div ref="previewViewport"
+                 class="preview-viewport">
 
-                <Draggable :model-value="sections"
-                           item-key="id"
-                           tag="div"
-                           class="page-preview"
-                           :class="{
-                               'page-preview--mobile':
-                                   device === 'mobile'
-                           }"
-                           handle=".drag-handle"
-                           ghost-class="drag-ghost"
-                           chosen-class="drag-chosen"
-                           :animation="200"
-                           :force-fallback="true"
-                           :touch-start-threshold="5"
-                           @update:model-value="updateSections"
-                           @change="emit('reorder')">
+                <div class="page-preview"
+                     :class="{
+                         'page-preview--mobile':
+                             device === 'mobile'
+                     }">
 
-                    <template #item="{ element: section, index }">
+                    <div v-for="(section, index) in sections"
+                         :key="section.id"
+                         class="preview-section"
+                         :class="{
+                             'preview-section--selected':
+                                 selectedId === section.id
+                         }">
 
-                        <div class="preview-section"
-                             :class="{
-                                 'preview-section--selected':
-                                     selectedId === section.id
-                             }">
+                        <div class="preview-content"
+                             tabindex="0"
+                             :aria-label="`Vælg modul ${index + 1}`"
+                             @click="emit('select', section.id)"
+                             @keydown.enter.self.prevent="
+                                 emit('select', section.id)
+                             "
+                             @keydown.space.self.prevent="
+                                 emit('select', section.id)
+                             ">
 
-                            <!-- FLYT MODUL -->
-                            <button type="button"
-                                    class="drag-handle"
-                                    :aria-label="`Træk modul ${index + 1}`"
-                                    title="Træk for at flytte modulet"
-                                    @click.stop>
-
-                                <span aria-hidden="true">⠿</span>
-
-                            </button>
-
-                            <!-- MODULINDHOLD -->
-                            <div class="preview-content"
-                                 tabindex="0"
-                                 :aria-label="`Vælg modul ${index + 1}`"
-                                 @click="emit('select', section.id)"
-                                 @keydown.enter.prevent="
-                                     emit('select', section.id)
-                                 "
-                                 @keydown.space.prevent="
-                                     emit('select', section.id)
-                                 ">
-
-                                <SectionRenderer :sections="[section]"
-                                                 :editable="true"
-                                                 :device="device"
-                                                 @select="
-                                        emit('select', $event)
-                                    "
-                                                 @update:image-settings="
-                                        updateImageSettings
-                                    " />
-
-                            </div>
+                            <SectionRenderer :sections="[section]"
+                                             :editable="true"
+                                             :device="device"
+                                             @select="
+                                    emit('select', $event)
+                                "
+                                             @update:image-settings="
+                                    updateImageSettings
+                                " />
 
                         </div>
 
-                    </template>
-
-                </Draggable>
-
-                <template #fallback>
-
-                    <div class="page-preview"
-                         :class="{
-                             'page-preview--mobile':
-                                 device === 'mobile'
-                         }">
-
-                        <SectionRenderer :sections="sections"
-                                         :device="device" />
-
                     </div>
 
-                </template>
+                </div>
 
-            </ClientOnly>
+            </div>
 
         </div>
 
@@ -536,15 +533,24 @@
         overflow-x: auto;
     }
 
-    .page-preview {
+    .preview-viewport {
+        display: flex;
+        justify-content: center;
+        align-items: flex-start;
         width: 100%;
         min-width: 0;
+    }
+
+    .page-preview {
+        width: var(--preview-width, 1440px);
+        min-width: 0;
+        flex-shrink: 0;
+        zoom: var(--preview-scale, 1);
         margin: 0 auto;
         background: var(--site-background);
         color: var(--site-text);
         font-family: var(--site-font);
         box-shadow: 0 2px 12px rgba(0, 0, 0, .06);
-        /* Designvariabler til indholdsmoduler. */
         --color-primary: var(--site-primary);
         --color-background: var(--site-background);
         --color-text: var(--site-text);
@@ -555,6 +561,7 @@
     .page-preview--mobile {
         width: 375px;
         max-width: 100%;
+        zoom: 1;
     }
 
     .preview-section {
@@ -578,8 +585,6 @@
         font-family: inherit;
     }
 
-        /* Formularfelter i indholdsmoduler */
-
         .preview-content :deep(button),
         .preview-content :deep(input),
         .preview-content :deep(select),
@@ -587,50 +592,12 @@
             font-family: inherit;
         }
 
-    /* Flyt moduler */
+    /* Tilgængelighed */
 
-    .drag-handle {
-        position: absolute;
-        z-index: 20;
-        top: 12px;
-        right: 12px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 38px;
-        height: 38px;
-        padding: 0;
-        background: var(--huset-dark, #242321);
-        color: white;
-        border: 1px solid white;
-        border-radius: 10px;
-        font-family: Inter, Arial, sans-serif;
-        font-size: 24px;
-        cursor: grab;
-        touch-action: none;
-        user-select: none;
-    }
-
-        .drag-handle:active {
-            cursor: grabbing;
-        }
-
-        /* Tilgængelighed */
-
-        .device-buttons button:focus-visible,
-        .small-button:focus-visible,
-        .drag-handle:focus-visible {
-            outline: 2px solid #242321;
-            outline-offset: 3px;
-        }
-
-    .drag-ghost {
-        opacity: .35;
-        background: #e8e8e8;
-    }
-
-    .drag-chosen {
-        cursor: grabbing;
+    .device-buttons button:focus-visible,
+    .small-button:focus-visible {
+        outline: 2px solid #242321;
+        outline-offset: 3px;
     }
 
     /* Mobil */
@@ -638,11 +605,6 @@
     @media (max-width: 600px) {
         .preview-stage {
             padding: 8px;
-        }
-
-        .drag-handle {
-            top: 8px;
-            right: 8px;
         }
     }
 </style>

@@ -1,6 +1,14 @@
 
 <script setup>
-    import { onMounted, onBeforeUnmount } from 'vue'
+    import {
+        onMounted,
+        onBeforeUnmount,
+        ref,
+        nextTick,
+        watch
+    } from 'vue'
+
+
     import { onBeforeRouteLeave } from 'vue-router'
 
     import AdminSectionTypeSelector from '~/components/admin/sections/SectionTypeSelector.vue'
@@ -49,10 +57,54 @@
         handleSectionSelect,
         removeSection,
         moveSection,
-        handleReorder,
+       // handleReorder,
         getSectionLabel,
         savePage
     } = await useAdminPageEditor(route.params.id)
+
+    const previewContainer = ref(null)
+
+    // Viser det valgte modul i forhåndsvisningen.
+    async function scrollToPreview() {
+        await nextTick()
+
+        if (
+            !import.meta.client ||
+            !window.matchMedia('(min-width: 1001px)').matches
+        ) {
+            return
+        }
+
+        const container = previewContainer.value
+
+        const section = container?.querySelector(
+            '.preview-section--selected'
+        )
+
+        if (!container || !section) return
+
+        const position =
+            section.getBoundingClientRect().top -
+            container.getBoundingClientRect().top +
+            container.scrollTop
+
+        container.scrollTo({
+            top: position,
+            behavior: 'smooth'
+        })
+    }
+
+    // Synkroniserer forhåndsvisningen med modulvalget.
+    watch(selectedSectionId, scrollToPreview)
+
+    // Åbner modulet og viser det i forhåndsvisningen.
+    function openEditorSection(id) {
+        toggleSection(id)
+
+        if (isSectionExpanded(id)) {
+            scrollToPreview()
+        }
+    }
 
     // =====================================
     // ADVARSEL OM UGEMTE ÆNDRINGER
@@ -225,7 +277,7 @@
                                     isSectionExpanded(section.id)
                                 "
                                     :aria-controls="`content-${section.id}`"
-                                    @click="toggleSection(section.id)">
+                                    @click="openEditorSection(section.id)">
 
                                 <span class="section-index">
 
@@ -316,18 +368,14 @@
 
                         <h2>Forhåndsvisning</h2>
 
-                        <span>
-                            Træk i ⠿ for at flytte moduler
-                        </span>
-
                     </div>
 
-                    <div class="preview-container">
+                    <div ref="previewContainer"
+                         class="preview-container">
 
                         <AdminPagePreview v-model:sections="sections"
                                           :selected-id="selectedSectionId"
-                                          @select="selectPreviewSection"
-                                          @reorder="handleReorder" />
+                                          @select="selectPreviewSection" />
 
                         <p v-if="sections.length === 0"
                            class="empty-message">
@@ -594,6 +642,38 @@
 
         .editor-save-actions {
             margin-top: 18px;
+        }
+    }
+
+    @media (min-width: 1001px) {
+        .editor-panel,
+        .preview-panel {
+            position: sticky;
+            top: 90px;
+            max-height: calc(100dvh - 190px);
+            min-height: 0;
+        }
+
+        .editor-panel {
+            overflow-y: auto;
+            padding: 2px 6px 6px 2px;
+            scrollbar-width: thin;
+        }
+
+        .preview-panel {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .preview-heading {
+            flex-shrink: 0;
+        }
+
+        .preview-container {
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            scrollbar-width: thin;
         }
     }
 </style>

@@ -187,8 +187,24 @@
 
         if (event.pointerId !== pointerStart.id) return
 
-        const deltaX = event.clientX - pointerStart.x
-        const deltaY = event.clientY - pointerStart.y
+        // Tilpasser bevægelsen til billedets visuelle skalering.
+        const rect = frame.value?.getBoundingClientRect()
+
+        const scaleX =
+            rect && frameWidth.value > 0
+                ? rect.width / frameWidth.value || 1
+                : 1
+
+        const scaleY =
+            rect && frameHeight.value > 0
+                ? rect.height / frameHeight.value || 1
+                : 1
+
+        const deltaX =
+            (event.clientX - pointerStart.x) / scaleX
+
+        const deltaY =
+            (event.clientY - pointerStart.y) / scaleY
 
         const x = geometry.value.overflowX > 0
             ? clamp(
